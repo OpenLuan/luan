@@ -1,0 +1,50 @@
+# Build the standalone Luan image from the LuaFan v2 Alpine release image.
+# Web application runtime files are bundled in this repository.
+FROM luafan/luafan2-alpine:latest AS native-builder
+ARG TARGETARCH
+RUN apk add --no-cache bash build-base wget tar lua5.3-dev openssl-dev zlib-dev libevent-dev
+COPY native/luafan2/ /usr/local/include/luafan2/
+COPY curl-impersonate/ /tmp/curl-impersonate/
+RUN sh /tmp/curl-impersonate/build.sh "${TARGETARCH:-arm64}" /native-out
+
+FROM luafan/luafan2-alpine:latest AS file-scan-builder
+RUN apk add --no-cache build-base lua5.3-dev wget
+COPY native/ /tmp/file-scan/
+RUN sh /tmp/file-scan/build.sh /file-scan-out
+
+FROM luafan/luafan2-alpine:latest
+
+# webase needs these LuaRocks modules; cjson is intentionally not installed.
+RUN apk add --no-cache bash git build-base lua5.3-dev luarocks openssl-dev zlib-dev ca-certificates \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local luafilesystem \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local md5 \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local lua-zlib \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local openssl \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local lbase64 \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local lua-iconv \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local lpeg \
+    && LUA_INCDIR=/usr/include/lua5.3 luarocks-5.3 --lua-version=5.3 install --tree=/usr/local lua-protobuf \
+    && (apk add --no-cache github-cli || true) \
+    && apk del build-base lua5.3-dev luarocks openssl-dev zlib-dev \
+    && rm -rf /usr/local/include /root/.cache /tmp/*
+
+ENV MARIA_DATABASE_NAME=luan \
+    SERVICE_PORT=8080 \
+    WEBROOT=/root/web
+
+COPY --from=native-builder /native-out/ /usr/local/
+COPY --from=file-scan-builder /file-scan-out/lib/lua/5.3/file_scan.so /usr/local/lib/lua/5.3/
+
+COPY *.lua /root/
+COPY tests/*.lua /root/unit/
+COPY providers /root/providers
+COPY handle /root/handle
+COPY database /root/database
+COPY service /root/service
+COPY web /root/web
+COPY scripts /root/scripts
+RUN bash /root/scripts/hash_assets.sh /root/web
+
+WORKDIR /root/
+VOLUME ["/root/workspaces"]
+ENTRYPOINT ["fan", "core.lua"]

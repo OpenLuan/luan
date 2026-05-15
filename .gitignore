@@ -1,0 +1,23 @@
+run.sh
+Dockerfile.local
+workspaces/
+luan/
+tests/.workspaces
+
+# Local secrets, databases, logs, backups, and generated runtime data
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.bash_history
+*.pid
+*.pem
+*.key
+*.crt
+*.token
+backups/
+media/
+build-coverage/

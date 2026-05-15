@@ -1,0 +1,4 @@
+#!/command/with-contenv bash
+set -e
+cd /root
+exec /usr/local/bin/fan core.lua

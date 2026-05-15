@@ -1,0 +1,14 @@
+luan/
+workspaces/
+.git/
+.github/
+.claude/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.log
+backups/
+media/

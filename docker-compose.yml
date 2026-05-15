@@ -1,0 +1,43 @@
+services:
+  mariadb:
+    image: mariadb:10
+    environment:
+      MYSQL_ROOT_PASSWORD: luan
+      MYSQL_DATABASE: luan
+    volumes:
+      - ./luan/db:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+
+  app:
+    build:
+      context: ..
+      dockerfile: luan/Dockerfile.local
+    expose:
+      - "8080"
+    environment:
+      MARIA_HOST: mariadb
+      MARIA_USER: root
+      MARIA_PASSWORD: luan
+      MARIA_DATABASE_NAME: luan
+      ACTIVATION_KEY: testkey123
+      JWT_SECRET: set_min_16_chars_or_random_on_restart
+      REDIS_HOST: redis
+    volumes:
+      - ./luan/workspaces:/root/workspaces
+    links:
+      - mariadb
+      - redis
+    depends_on:
+      - mariadb
+      - redis
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app

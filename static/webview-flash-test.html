@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webview flash probe</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 12px;
+      background: #14141f;
+      color: #eee;
+    }
+    .hint { font-size: 12px; line-height: 1.4; opacity: 0.85; margin-bottom: 10px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid #445;
+      border-radius: 8px;
+      background: #0d0d14;
+      color: #fff;
+    }
+    input:focus { outline: 2px solid #5b8def; border-color: transparent; }
+    .row { margin-top: 10px; font-family: ui-monospace, monospace; font-size: 12px; }
+    .row b { color: #7fdbff; }
+    #len, #ticks { margin-top: 4px; font-size: 12px; opacity: 0.7; }
+    button {
+      margin-top: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid #556;
+      background: #222233;
+      color: #eee;
+      cursor: pointer;
+    }
+    button:hover { background: #2c2c40; }
+  </style>
+</head>
+<body>
+  <div class="hint">
+    Type in the field. Input text is <b>not</b> in localStorage.
+    <code>reload count</code> is in localStorage and increments on every document load
+    (iframe refresh). Focus jump into the field + count bump ≈ reload.
+  </div>
+  <input id="t" type="text" placeholder="type here to detect iframe reload…" autocomplete="off" spellcheck="false">
+  <div class="row">boot: <b id="boot"></b></div>
+  <div class="row">reload count: <b id="count">0</b></div>
+  <div id="len">len: 0</div>
+  <div id="ticks">alive: 0s</div>
+  <button id="reset" type="button">Reset count</button>
+  <script>
+    var KEY = "luan_webview_flash_reload_count";
+    var boot = Math.random().toString(36).slice(2, 10) + "-" + Date.now();
+    document.getElementById("boot").textContent = boot;
+
+    function readCount() {
+      try {
+        var n = parseInt(localStorage.getItem(KEY) || "0", 10);
+        return isFinite(n) && n >= 0 ? n : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+    function writeCount(n) {
+      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
+    }
+    function paintCount(n) {
+      document.getElementById("count").textContent = String(n);
+    }
+
+    // Each document load = one reload (including first open).
+    var count = readCount() + 1;
+    writeCount(count);
+    paintCount(count);
+
+    var t = document.getElementById("t");
+    var len = document.getElementById("len");
+    var ticks = document.getElementById("ticks");
+    var started = Date.now();
+    t.addEventListener("input", function () {
+      len.textContent = "len: " + t.value.length;
+    });
+    document.getElementById("reset").addEventListener("click", function () {
+      writeCount(0);
+      paintCount(0);
+    });
+    setInterval(function () {
+      ticks.textContent = "alive: " + Math.floor((Date.now() - started) / 1000) + "s";
+    }, 250);
+    // Auto-focus on load: focus jump into this field ≈ iframe document reload.
+    t.focus();
+  </script>
+</body>
+</html>

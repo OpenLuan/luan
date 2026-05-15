@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="/_admin/">
+    <title>Luan - Site Manager</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="style.css?v=20261216-reasoning-overflow-1">
+    <link rel="stylesheet" href="/_shared/process-panel.css?v=20261029-checkbox-layout-1">
+    <link rel="stylesheet" href="katex.min.css">
+    <script src="katex.min.js"></script>
+    <script src="marked.min.js"></script>
+    <script src="/_shared/tool-format.js?v=20261216-git-process-1"></script>
+    <script src="/_shared/markdown.js"></script>
+</head>
+<body>
+    <div id="app">
+        <div id="mobile-sidebar-backdrop" class="hidden" aria-hidden="true"></div>
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <button id="btn-sidebar-collapse" class="sidebar-collapse-btn" title="Collapse Sidebar" aria-label="Collapse Sidebar" aria-expanded="true">‹‹</button>
+                <h1 id="sidebar-title">Luan</h1>
+                <button id="btn-add-folder" class="sidebar-add-folder" title="New Folder" aria-label="New Folder">📁</button>
+                <button id="btn-add-site" title="Add Site">+</button>
+            </div>
+            <div class="sidebar-site-filter" role="group" aria-label="Site filters" data-i18n-aria-label="Site filters">
+                <button type="button" class="sidebar-site-filter-btn active" data-site-filter="all" data-i18n="All">All</button>
+                <button type="button" class="sidebar-site-filter-btn" data-site-filter="activity" data-i18n="Activity" data-i18n-title="Unread or running sites" title="Unread or running sites">Activity</button>
+                <button type="button" class="sidebar-site-filter-btn" data-site-filter="recent" data-i18n="Recent" data-i18n-title="Conversations in the last 24 hours" title="Conversations in the last 24 hours">Recent</button>
+            </div>
+            <ul id="site-list"></ul>
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-row">
+                    <button id="btn-backup" data-short="B" title="Backup Workspace">Backup</button>
+                    <button id="btn-restore" data-short="R" title="Restore Workspace">Restore</button>
+                    <button id="btn-trash" data-short="T" title="Recycle Bin">Trash</button>
+                </div>
+                <a id="btn-site-agent" class="hidden" data-short="A" href="/_agent/" title="Workspace Agent" target="_blank">Workspace Agent</a>
+                <button id="btn-settings" data-short="S" title="System Settings">Settings</button>
+            </div>
+        </aside>
+        <div id="sidebar-width-handle" title="Drag to resize sidebar"></div>
+        <main id="workspace">
+            <div id="empty-state">
+                <div id="onboarding-entry" class="hidden">
+                    <div class="onboarding-icon">🚀</div>
+                    <h2>Welcome to Luan</h2>
+                    <p>Set up your AI workspace in a few steps.</p>
+                    <button type="button" id="btn-start-guide" class="btn-primary-large">Get Started</button>
+                </div>
+                <div id="empty-state-default">
+                    <p>Select a site or create a new one</p>
+                    <button type="button" id="btn-empty-open-sites" class="mobile-only-btn" style="width:auto;padding:8px 14px;margin-top:12px">Open sites</button>
+                </div>
+            </div>
+            <!-- Onboarding guide overlay -->
+            <div id="onboarding-overlay" class="hidden">
+                <div class="onboarding-backdrop"></div>
+                <div class="onboarding-wizard">
+                    <button type="button" class="onboarding-close" id="btn-onboarding-close">&times;</button>
+                    <div id="onboarding-step-provider" class="onboarding-step">
+                        <div class="onboarding-step-icon">🤖</div>
+                        <h3>Connect an AI Provider</h3>
+                        <p>Luan needs an AI provider to power your agents.</p>
+                        <div class="onboarding-actions">
+                            <button type="button" class="btn-secondary" id="btn-ob-skip-provider">Skip</button>
+                            <button type="button" class="btn-primary" id="btn-ob-add-provider">+ Add Provider</button>
+                        </div>
+                    </div>
+                    <div id="onboarding-step-site" class="onboarding-step hidden">
+                        <div class="onboarding-step-icon">📦</div>
+                        <h3>Create Your First Site</h3>
+                        <p>Sites are where your AI agents live. Each has its own code, files, and chat.</p>
+                        <div class="onboarding-form">
+                            <div class="onboarding-field">
+                                <label>Site Name</label>
+                                <input type="text" id="ob-site-name" placeholder="e.g. my-project" />
+                            </div>
+                        </div>
+                        <div id="ob-site-error" class="onboarding-error hidden"></div>
+                        <div class="onboarding-actions">
+                            <button type="button" class="btn-secondary" id="btn-ob-skip-site">Skip</button>
+                            <button type="button" class="btn-primary" id="btn-ob-create-site">Create Site</button>
+                        </div>
+                    </div>
+                    <div id="onboarding-step-done" class="onboarding-step hidden">
+                        <div class="onboarding-step-icon">✅</div>
+                        <h3>You're all set!</h3>
+                        <p>Start chatting with your AI agent.</p>
+                        <div class="onboarding-actions">
+                            <button type="button" class="btn-primary" id="btn-ob-finish">Start Chatting</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="config-view-backdrop" class="hidden"></div>
+            <div id="config-view" class="hidden">
+                <header id="config-header">
+                    <h2>System Settings</h2>
+                    <div class="header-actions">
+                        <button id="btn-close-config">Close</button>
+                    </div>
+                </header>
+                <div id="config-body">
+                    <div class="config-tabs">
+                    <button class="config-tab active" data-tab="general">General</button>
+                    <button class="config-tab" data-tab="file-manager">File Manager</button>
+                    <button class="config-tab" data-tab="quick-replies">Quick Replies</button>
+                    <button class="config-tab" data-tab="account">Account</button>
+                    <button class="config-tab" data-tab="ai">Providers</button>
+                    <button class="config-tab" data-tab="keyboard">Keyboard</button>
+                    <button class="config-tab" data-tab="messaging">Messaging</button>
+                    <button class="config-tab hidden" data-tab="mcp" id="tab-mcp">MCP Servers</button>
+                    <button class="config-tab hidden" data-tab="service-connections" id="tab-service-connections">Service Connections</button>
+                    <button class="config-tab hidden" data-tab="sandbox" id="tab-sandbox">Sandbox</button>
+                    <button class="config-tab hidden" data-tab="users">Users</button>
+                    <button class="config-tab" data-tab="usage">Usage</button>
+                    <button class="config-tab" data-tab="model-pricing">Model Pricing</button>
+                    <button class="config-tab hidden" data-tab="caches" id="tab-caches" data-i18n="Caches">Caches</button>
+                    <button class="config-tab hidden" data-tab="diagnostics" id="tab-diagnostics">Diagnostics</button>
+                    <button class="config-tab hidden" data-tab="maintenance" id="tab-maintenance">Maintenance</button>
+                    </div>
+                    <div class="config-form">
+                    <div class="config-tab-content active" data-tab="general">
+                        <div class="config-tab-scroll">
+                        <div class="config-section">
+                            <label>Root Redirect<select id="cfg-root-redirect"></select></label>
+                            <p class="hint">Select which site to serve at /. Default redirects to admin panel.</p>
+                        </div>
+                        <div class="config-section">
+                            <label>Input History Size<input type="number" id="cfg-input-history-size" min="0" max="10000" step="100"></label>
+                            <p class="hint">Max number of chat input history entries (use Up/Down keys to navigate). Default: 1000.</p>
+                        </div>
+                        <div class="config-section">
+                            <label>Timezone<select id="cfg-timezone"></select></label>
+                            <p class="hint">Your local timezone (cron schedules, time displays, expiry times). Default: UTC.</p>
+                        </div>
+                        <div class="config-section">
+                            <label>Agent Max Iterations<input type="number" id="cfg-agent-max-iter" placeholder="100" min="1"></label>
+                            <p class="hint">Maximum tool call rounds per chat message (default: 100)</p>
+                        </div>
+                        <div class="config-section">
+                            <label>AI Request Timeout<input type="number" id="cfg-ai-timeout" placeholder="300" min="30" max="600"></label>
+                            <p class="hint">Seconds before an AI streaming request times out (default: 300)</p>
+                        </div>
+                        <div class="config-section">
+                            <label>AI Timeout Retries<input type="number" id="cfg-ai-retries" placeholder="1" min="0" max="5"></label>
+                            <p class="hint">Number of retries on timeout (only if no content received yet, default: 1)</p>
+                            <label><span data-i18n="Fixed Retry Delay (ms)">Fixed Retry Delay (ms)</span><input type="number" id="cfg-ai-retry-delay-ms" placeholder="0" min="0" step="1"></label>
+                            <p class="hint" data-i18n="Fixed delay between timeout retries in integer milliseconds; positive values use a 100ms minimum; 0 keeps quadratic backoff.">Fixed delay between timeout retries in integer milliseconds; positive values use a 100ms minimum; 0 keeps quadratic backoff.</p>
+                        </div>
+                        <div class="config-section">
+                            <label><span data-i18n="Tool Call Timeout">Tool Call Timeout</span><input type="number" id="cfg-tool-timeout" placeholder="290" min="1" step="1"></label>
+                            <p class="hint" data-i18n="Tool runtime limit in seconds across your sites, including foreground Bash (default: 290). Larger values are allowed. Bash timeout_ms still defaults to 30 seconds and is capped by this setting; background Bash is unchanged.">Tool runtime limit in seconds across your sites, including foreground Bash (default: 290). Larger values are allowed. Bash timeout_ms still defaults to 30 seconds and is capped by this setting; background Bash is unchanged.</p>
+                        </div>
+                        <div class="config-section">
+                            <label>exec_js Mode<select id="cfg-exec-js-mode"><option value="auto_deny">Auto Deny (require approval)</option><option value="auto_approve">Auto Approve</option></select></label>
+                            <p class="hint">Controls whether exec_js tool calls require user approval or run automatically</p>
+                        </div>
+                        <div class="config-section">
+                            <span class="config-label" data-i18n="Finish notifications">Finish notifications</span>
+                            <p class="hint" data-i18n="When a chat turn finishes, show in-app banner and browser notification (if permitted). Default: Main only. Tool/ephemeral forks never notify.">When a chat turn finishes, show in-app banner and browser notification (if permitted). Default: Main only. Tool/ephemeral forks never notify.</p>
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px">
+                                <input type="checkbox" id="cfg-notify-main" style="width:auto;margin:0" checked>
+                                <span data-i18n="Main thread">Main thread</span>
+                            </label>
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px">
+                                <input type="checkbox" id="cfg-notify-fork" style="width:auto;margin:0">
+                                <span data-i18n="Manual fork tabs">Manual fork tabs</span>
+                            </label>
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px">
+                                <input type="checkbox" id="cfg-notify-im" style="width:auto;margin:0">
+                                <span data-i18n="IM threads">IM threads</span>
+                            </label>
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px">
+                                <input type="checkbox" id="cfg-notify-cron" style="width:auto;margin:0">
+                                <span data-i18n="Cron job threads">Cron job threads</span>
+                            </label>
+                        </div>
+                        <div class="config-section">
+                            <label>Interface Language<select id="cfg-ui-language">
+                                <option value="system">System</option>
+                                <option value="en">English</option>
+                                <option value="zh-Hans">简体中文</option>
+                            </select></label>
+                            <p class="hint">Default follows LuanMac when launched from the native app; Web selection is saved in this browser.</p>
+                        </div>
+                        <div class="config-section">
+                            <label>AI Response Language<input id="cfg-language" type="text" placeholder="e.g. Chinese, English, Japanese"></label>
+                            <p class="hint">Preferred response language for AI agents</p>
+                        </div>
+                        <div class="config-section">
+                            <label>Workspace Agent Provider<span class="provider-model-row"><select id="cfg-default-provider-ws-agent"><option value="">Auto</option></select><select id="cfg-default-model-ws-agent" class="model-sub-select hidden"></select></span></label>
+                        </div>
+                        <div class="config-section">
+                            <label>Slug Agent Provider<span class="provider-model-row"><select id="cfg-default-provider-slug-agent"><option value="">Auto</option></select><select id="cfg-default-model-slug-agent" class="model-sub-select hidden"></select></span></label>
+                        </div>
+                        <div class="config-section">
+                            <label>Cron Agent Provider<span class="provider-model-row"><select id="cfg-default-provider-cron"><option value="">Auto</option></select><select id="cfg-default-model-cron" class="model-sub-select hidden"></select></span></label>
+                        </div>
+                        <div class="config-section">
+                            <label>Handler ai_client<span class="provider-model-row"><select id="cfg-default-provider-ai-client"><option value="">Auto</option></select><select id="cfg-default-model-ai-client" class="model-sub-select hidden"></select></span></label>
+                        </div>
+                        <div class="config-section">
+                            <label><span data-i18n="Fork Default Provider">Fork Default Provider</span><select id="cfg-default-provider-fork"><option value="">Auto</option></select></label>
+                            <p class="hint" data-i18n="Used by manual and tool-created forks when no provider is specified. Empty falls back to the current chat provider.">Used by manual and tool-created forks when no provider is specified. Empty falls back to the current chat provider.</p>
+                        </div>
+                        <div class="config-section">
+                            <label><span data-i18n="Maximum Automatic Forks">Maximum Automatic Forks</span><input type="number" id="cfg-max-ephemeral-forks" min="0" max="100" step="1"></label>
+                            <p class="hint" data-i18n="Maximum number of tool-created temporary forks. Manual fork tabs are not limited. Set to 0 to disable automatic fork creation.">Maximum number of tool-created temporary forks. Manual fork tabs are not limited. Set to 0 to disable automatic fork creation.</p>
+                        </div>
+                        <div class="config-section" id="cfg-registration-section" style="display:none">
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px"><span data-i18n="Open Registration">Open Registration</span> <input type="checkbox" id="cfg-registration-open" style="width:auto;margin:0"></label>
+                            <p class="hint" data-i18n="Allow new users to self-register. When off, only root can create accounts.">Allow new users to self-register. When off, only root can create accounts.</p>
+                        </div>
+                        <div class="config-section" id="cfg-anonymous-section" style="display:none">
+                            <label><span data-i18n="Anonymous Account">Anonymous Account</span>
+                                <select id="cfg-anonymous-user"><option value="0">(none — require login)</option></select>
+                            </label>
+                            <p class="hint" data-i18n="When set, unauthenticated visitors use this account's sites and its root redirect. The account should set root_redirect to a public site slug (not _admin/_agent).">When set, unauthenticated visitors use this account's sites and its root redirect. The account should set root_redirect to a public site slug (not _admin/_agent).</p>
+                        </div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="caches">
+                        <div class="config-tab-scroll">
+                            <div class="config-section">
+                                <h3 data-i18n="Caches">Caches</h3>
+                                <p class="hint" data-i18n="Process-wide rebuildable caches only. Clearing preserves chats, files, credentials, drafts and active connections.">Process-wide rebuildable caches only. Clearing preserves chats, files, credentials, drafts and active connections.</p>
+                                <p class="hint" data-i18n="Limits are entry counts. 0 disables caching. Byte usage is payload size where measurable, not total Lua memory. Caches may refill immediately.">Limits are entry counts. 0 disables caching. Byte usage is payload size where measurable, not total Lua memory. Caches may refill immediately.</p>
+                                <div class="cache-toolbar">
+                                    <button type="button" id="btn-cache-refresh" data-i18n="Refresh">Refresh</button>
+                                    <button type="button" id="btn-cache-save" class="cache-save-button" data-i18n="Save limits">Save limits</button>
+                                    <button type="button" id="btn-cache-clear-all" class="cache-clear-button" data-i18n="Clear all caches">Clear all caches</button>
+                                </div>
+                                <p id="cache-status" class="hint" role="status" aria-live="polite"></p>
+                                <div id="cache-overview" aria-label="Cache overview" data-i18n-aria-label="Cache overview"></div>
+                                <section class="cache-distribution-panel">
+                                    <div class="cache-distribution-header">
+                                        <div>
+                                            <h4 data-i18n="Cache distribution">Cache distribution</h4>
+                                            <p class="hint" data-i18n="Current snapshot, not historical usage.">Current snapshot, not historical usage.</p>
+                                        </div>
+                                        <div class="cache-chart-tabs" role="group" aria-label="Distribution metric" data-i18n-aria-label="Distribution metric">
+                                            <button type="button" id="cache-chart-entries" aria-pressed="true" data-i18n="Entries">Entries</button>
+                                            <button type="button" id="cache-chart-bytes" aria-pressed="false" data-i18n="Payload bytes">Payload bytes</button>
+                                        </div>
+                                    </div>
+                                    <div id="cache-distribution"></div>
+                                    <p id="cache-chart-note" class="hint"></p>
+                                </section>
+                                <div class="cache-list-heading"><h4 data-i18n="Individual caches">Individual caches</h4><span data-i18n="Blue: available · Amber: near capacity · Gray: disabled">Blue: available · Amber: near capacity · Gray: disabled</span></div>
+                                <div id="cache-list"></div>
+                            </div>
+                            <div class="config-section">
+                                <h3 data-i18n="Not managed here">Not managed here</h3>
+                                <p class="hint" data-i18n="Authentication sessions, sandbox modules and shared state, Cron job registry, database handles, MCP/CDP connections, DNS/TLS, browser HTTP cache and Chrome profiles have separate lifecycles. They are excluded from Clear all caches.">Authentication sessions, sandbox modules and shared state, Cron job registry, database handles, MCP/CDP connections, DNS/TLS, browser HTTP cache and Chrome profiles have separate lifecycles. They are excluded from Clear all caches.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="file-manager">
+                        <div class="config-tab-scroll">
+                        <div class="config-section">
+                            <span class="config-label" data-i18n="File Manager">File Manager</span>
+                            <p class="hint" data-i18n="These settings apply to the File Manager and agent file listings across all sites.">These settings apply to the File Manager and agent file listings across all sites.</p>
+                            <label class="config-check-row"><input type="checkbox" id="cfg-file-manager-show-dotfiles"><span data-i18n="Show dotfiles">Show dotfiles</span></label>
+                            <p class="hint" data-i18n="Show files and directories whose names start with a dot. . and .. are never shown.">Show files and directories whose names start with a dot. <code>.</code> and <code>..</code> are never shown.</p>
+                            <label class="config-check-row"><input type="checkbox" id="cfg-file-manager-confirm-unsupported" checked><span data-i18n="Confirm before opening unsupported files">Confirm before opening unsupported files</span></label>
+                            <p class="hint" data-i18n="Show one warning before opening files with unsupported extensions; binary content may display incorrectly or be corrupted if saved.">Show one warning before opening files with unsupported extensions; binary content may display incorrectly or be corrupted if saved.</p>
+                            <label for="cfg-file-manager-text-patterns" data-i18n="Filename patterns without binary warnings">Filename patterns without binary warnings</label>
+                            <textarea id="cfg-file-manager-text-patterns" rows="7" spellcheck="false"></textarea>
+                            <p class="hint" data-i18n="One pattern per line, case-sensitive, filename only. * matches any characters; ? matches one character. Empty means no exemptions. Matching skips only the warning, not content validation. Maximum 100 patterns, 256 bytes each; no paths or control characters.">One pattern per line, case-sensitive, filename only. * matches any characters; ? matches one character. Empty means no exemptions. Matching skips only the warning, not content validation. Maximum 100 patterns, 256 bytes each; no paths or control characters.</p>
+                            <button type="button" id="btn-file-manager-default-patterns" data-i18n="Restore default filename patterns">Restore default filename patterns</button>
+                            <p class="hint" id="cfg-file-manager-save-status" role="status" aria-live="polite"></p>
+                        </div>
+                        <div class="config-section">
+                            <label><span data-i18n="Code highlighting theme">Code highlighting theme</span><select id="cfg-file-manager-theme">
+                                <option value="github-light" data-i18n="GitHub Light">GitHub Light</option>
+                                <option value="github-dark" data-i18n="GitHub Dark">GitHub Dark</option>
+                                <option value="atom-one-dark" data-i18n="Atom One Dark">Atom One Dark</option>
+                                <option value="monokai" data-i18n="Monokai">Monokai</option>
+                                <option value="nord" data-i18n="Nord">Nord</option>
+                            </select></label>
+                            <p class="hint" data-i18n="Used when displaying source files. Large files still use the fast plain-text fallback.">Used when displaying source files. Large files still use the fast plain-text fallback.</p>
+                        </div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="quick-replies">
+                        <div class="config-section">
+                            <span class="config-label">Quick Replies</span>
+                            <p class="hint">Custom phrases shared across all sites. Click a chip under the chat input to send instantly. Changes save immediately.</p>
+                            <div id="cfg-quick-replies-list" class="cfg-quick-replies-list"></div>
+                            <div class="cfg-quick-reply-add">
+                                <input type="text" id="cfg-quick-reply-input" placeholder="New quick reply..." maxlength="500">
+                                <button type="button" id="btn-add-quick-reply">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="keyboard">
+                        <div class="config-section">
+                            <label><span data-i18n="Send Chat Message">Send Chat Message</span><select id="cfg-chat-send-key" onchange="localStorage.setItem('chat_send_key',this.value);saveKeyboardPrefs()">
+                                <option value="enter">ENTER</option>
+                                <option value="ctrl+enter">CTRL+ENTER</option>
+                                <option value="shift+enter">SHIFT+ENTER</option>
+                            </select></label>
+                            <p class="hint" data-i18n="Keyboard shortcut to send AI chat messages.">Keyboard shortcut to send AI chat messages.</p>
+                        </div>
+                        <div class="config-section">
+                            <span class="config-label" data-i18n="Keyboard Shortcuts">Keyboard Shortcuts</span>
+                            <p class="hint"><span data-i18n="Single-key shortcuts active when the chat input is not focused. Click a key to rebind; press Escape to cancel.">Single-key shortcuts active when the chat input is not focused. Click a key to rebind; press Escape to cancel.</span> <span data-i18n="Press ? anywhere to see the help overlay.">Press <kbd>?</kbd> anywhere to see the help overlay.</span></p>
+                            <div id="cfg-keybindings"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="account">
+                        <div class="config-section">
+                            <h3>Change Password</h3>
+                            <input type="password" id="account-new-pass" placeholder="New password (min 4 chars)">
+                            <input type="password" id="account-confirm-pass" placeholder="Confirm new password">
+                            <button type="button" id="btn-change-password">Update Password</button>
+                            <span id="account-pass-msg" style="font-size:13px;margin-left:8px"></span>
+                        </div>
+                        <div class="config-section">
+                            <h3>API Tokens</h3>
+                            <p class="hint">Use tokens with <code>Authorization: Bearer &lt;token&gt;</code>, <code>X-API-Key: &lt;token&gt;</code>, or HTTP Basic Auth (GitHub PAT style — <code>curl -u :&lt;token&gt;</code>; the username is ignored) for programmatic access. Tokens with no permissions have no access.</p>
+                            <div id="api-tokens-list"></div>
+                            <button type="button" id="btn-create-api-token" style="margin-top:8px">Create Token</button>
+                        </div>
+                        <div class="config-section">
+                            <h3>Logout</h3>
+                            <p class="hint">Log out of the current session, or log out all devices to invalidate all sessions for your account.</p>
+                            <label style="display:flex;align-items:center;gap:6px;margin:8px 0"><input type="checkbox" id="logout-all-check"> Logout all devices</label>
+                            <button id="btn-logout">Logout</button>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="ai">
+                        <div class="config-section">
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px"><input type="checkbox" id="cfg-provider-per-slug" onchange="setChatProviderPerSlug(this.checked)" style="width:auto;margin:0"> <span>Remember AI provider per chat</span></label>
+                            <p class="hint">When on, each site/workspace chat keeps its own provider &amp; model selection. When off, the provider is shared across all chats.</p>
+                            <label style="flex-direction:row;display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="cfg-custom-models" onchange="setChatCustomModelsEnabled(this.checked)" style="width:auto;margin:0"> <span>Allow custom models in Chat</span></label>
+                            <p class="hint">When on, Providers with cached custom models show a second-level model menu in Chat.</p>
+                        </div>
+                        <div class="config-section" id="global-providers-section" style="display:none">
+                            <div class="ai-providers-header">
+                                <h3>Global Providers</h3>
+                                <button type="button" id="btn-export-providers">Export</button>
+                                <button type="button" id="btn-import-providers">Import</button>
+                                <button type="button" id="btn-verify-providers">Verify All</button>
+                                <button type="button" id="btn-add-provider">+ Add</button>
+                            </div>
+                            <div id="ai-providers-list"></div>
+                        </div>
+                        <div class="config-section">
+                            <div class="ai-providers-header">
+                                <h3>My Providers</h3>
+                                <button type="button" id="btn-export-user-providers">Export</button>
+                                <button type="button" id="btn-import-user-providers">Import</button>
+                                <button type="button" id="btn-verify-user-providers">Verify All</button>
+                                <button type="button" id="btn-add-user-provider">+ Add</button>
+                            </div>
+                            <div id="user-providers-list"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="messaging">
+                        <div class="config-section im-hero">
+                            <div class="ai-providers-header">
+                                <h3>Messaging</h3>
+                                <button type="button" id="btn-im-refresh">Refresh</button>
+                            </div>
+                            <p class="hint">Connect Telegram or WeChat. Each peer gets a stable <strong>IM fork</strong> tab (not mixed into Main). Default agent is Workspace Agent (<code>__workspace_agent__</code>); you can bind a peer to a business site slug. Accounts and bindings are per-user.</p>
+                            <div id="im-status-line" class="im-status-line" aria-live="polite"></div>
+                        </div>
+
+                        <!-- Read-only lists (status) -->
+                        <div class="config-section">
+                            <div class="ai-providers-header">
+                                <h3>Connected accounts</h3>
+                            </div>
+                            <div id="im-accounts-list" class="im-card-list"></div>
+                        </div>
+                        <div class="config-section">
+                            <div class="ai-providers-header">
+                                <h3>Linked peers</h3>
+                            </div>
+                            <p class="hint im-section-hint">WeChat: auto-linked from QR scan. Telegram / Fake: use <strong>Link peer</strong> below (Settings approve — no webhook required to bind). Set <code>target_slug</code> per peer (default <code>__workspace_agent__</code>).</p>
+                            <div id="im-bindings-list" class="im-card-list"></div>
+                        </div>
+
+                        <!-- Setup forms (actions), visually separated from lists -->
+                        <div class="config-section im-setup">
+                            <h3 class="im-setup-title">Connect a channel</h3>
+                            <div class="im-setup-grid">
+                                <div class="im-setup-card">
+                                    <div class="im-setup-card-head">
+                                        <span class="im-channel-badge im-channel-tg">Telegram</span>
+                                        <span class="hint">Bot API · long poll</span>
+                                    </div>
+                                    <p class="hint">Paste a bot token from @BotFather. Save starts <strong>getUpdates</strong> polling (works on LAN — no public webhook). Optional: register HTTPS webhook later for production push.</p>
+                                    <label class="im-field">
+                                        <span>Bot token</span>
+                                        <input type="password" id="im-tg-token" placeholder="123456:AA…" autocomplete="off" spellcheck="false">
+                                    </label>
+                                    <label class="im-field">
+                                        <span>Account id <em>(optional)</em></span>
+                                        <input type="text" id="im-tg-account-id" placeholder="Default: bot id from token" autocomplete="off">
+                                    </label>
+                                    <div class="im-setup-actions">
+                                        <button type="button" id="btn-im-add-telegram" class="im-btn-primary">Save bot</button>
+                                        <span id="im-tg-msg" class="im-inline-msg"></span>
+                                    </div>
+                                </div>
+                                <div class="im-setup-card">
+                                    <div class="im-setup-card-head">
+                                        <span class="im-channel-badge im-channel-wx">WeChat</span>
+                                        <span class="hint">iLink · long poll</span>
+                                    </div>
+                                    <p class="hint">Scan the QR with WeChat to authorize. The scanning WeChat account is auto-linked as your peer — no bind code. Then chat in that WeChat session.</p>
+                                    <div class="im-setup-actions">
+                                        <button type="button" id="btn-im-weixin-login" class="im-btn-primary">Show QR code</button>
+                                        <span id="im-weixin-msg" class="im-inline-msg"></span>
+                                    </div>
+                                    <div id="im-weixin-qr" class="im-weixin-qr hidden"></div>
+                                    <div class="im-row hidden" id="im-weixin-verify-row">
+                                        <input type="text" id="im-weixin-verify" placeholder="Verify code from phone" autocomplete="off">
+                                        <button type="button" id="btn-im-weixin-verify">Submit</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-section im-setup">
+                            <h3 class="im-setup-title">Link a peer</h3>
+                            <div class="im-setup-card im-setup-card-wide">
+                                <p class="hint im-link-hint">No webhook needed to bind. Choose bot + peer, pick where chats go, then link. Open the bot chat once so Telegram <code>getChat</code> can resolve the user.</p>
+                                <div class="im-link-form">
+                                    <div class="im-link-section">
+                                        <div class="im-link-section-label">Peer</div>
+                                        <div class="im-link-grid im-link-grid-peer">
+                                            <label class="im-field">
+                                                <span>Channel</span>
+                                                <select id="im-bind-channel">
+                                                    <option value="telegram">Telegram</option>
+                                                    <option value="fake">Fake (dev)</option>
+                                                </select>
+                                            </label>
+                                            <label class="im-field">
+                                                <span>Bot account</span>
+                                                <select id="im-link-account"></select>
+                                            </label>
+                                            <label class="im-field">
+                                                <span>Peer id</span>
+                                                <input type="text" id="im-link-peer" placeholder="e.g. 123456789" autocomplete="off" spellcheck="false">
+                                            </label>
+                                            <label class="im-field">
+                                                <span>Display name <em>optional</em></span>
+                                                <input type="text" id="im-link-display" placeholder="Tab title" autocomplete="off">
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="im-link-section">
+                                        <div class="im-link-section-label">Agent target</div>
+                                        <div class="im-link-grid im-link-grid-agent">
+                                            <label class="im-field">
+                                                <span>Workspace or site</span>
+                                                <select id="im-link-target" aria-label="Agent target slug"></select>
+                                            </label>
+                                            <label class="im-field">
+                                                <span>Custom slug <em>optional override</em></span>
+                                                <input type="text" id="im-link-target-custom" placeholder="Type a site slug" autocomplete="off" spellcheck="false">
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="im-link-footer">
+                                        <label class="im-field im-check">
+                                            <input type="checkbox" id="im-link-skip-resolve">
+                                            <span>Skip getChat (force bind if bot never saw this user)</span>
+                                        </label>
+                                        <div class="im-link-footer-actions">
+                                            <div id="im-link-msg" class="im-inline-msg"></div>
+                                            <button type="button" id="btn-im-link-peer" class="im-btn-primary im-btn-cta">Link peer</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <details class="im-advanced">
+                                    <summary>Advanced · bind code / <code>/start CODE</code> (needs public webhook)</summary>
+                                    <p class="hint">Only when Telegram can POST to your webhook. Generate a code, message the bot <code>/start CODE</code>, or complete manually.</p>
+                                    <div class="im-link-advanced-actions">
+                                        <button type="button" id="btn-im-bind-code" class="im-btn-primary">Generate code</button>
+                                    </div>
+                                    <div id="im-bind-code-out" class="im-bind-code-out"></div>
+                                    <div class="im-link-grid im-link-grid-advanced">
+                                        <label class="im-field">
+                                            <span>Code</span>
+                                            <input type="text" id="im-complete-code" placeholder="Bind code" autocomplete="off">
+                                        </label>
+                                        <label class="im-field">
+                                            <span>Account id</span>
+                                            <input type="text" id="im-complete-account" placeholder="account_id" autocomplete="off">
+                                        </label>
+                                        <label class="im-field">
+                                            <span>Peer id</span>
+                                            <input type="text" id="im-complete-peer" placeholder="chat id" autocomplete="off">
+                                        </label>
+                                        <div class="im-link-advanced-submit">
+                                            <button type="button" id="btn-im-complete-bind" class="im-btn-primary">Complete with code</button>
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="config-tab-content" data-tab="mcp">
+                        <div class="config-section">
+                            <div class="ai-providers-header">
+                                <h3>MCP Servers</h3>
+                                <button type="button" id="btn-add-mcp-server">+ Add Server</button>
+                            </div>
+                            <p class="hint" data-i18n="Configure MCP (Model Context Protocol) servers. Only root users can manage these.">Configure MCP (Model Context Protocol) servers. Only root users can manage these.</p>
+                            <p class="hint" data-i18n="MCP servers require explicit slug access. Existing servers without grants are denied until authorized.">MCP servers require explicit slug access. Existing servers without grants are denied until authorized.</p>
+                            <div id="mcp-servers-list"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="service-connections">
+                        <div class="config-section">
+                            <div class="ai-providers-header">
+                                <h3 data-i18n="Service Connections">Service Connections</h3>
+                                <button type="button" id="btn-add-service-connection">+ <span data-i18n="Add Connection">Add Connection</span></button>
+                            </div>
+                            <p class="hint" data-i18n="Manage external service connections that can be used by authorized site slugs.">Manage external service connections that can be used by authorized site slugs.</p>
+                            <div id="service-connections-list"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="sandbox">
+                        <div class="config-section">
+                            <h3>Per-Call Instruction Limit</h3>
+                            <p class="hint">Maximum instructions allowed per single handler/module/cron execution. Prevents infinite loops and runaway code.</p>
+                            <label>CPU Time (seconds)<input type="number" id="cfg-sandbox-timeout" step="0.01" min="0.01" max="10"></label>
+                            <p class="hint">Enter desired per-call CPU time limit, click Calculate to benchmark this server and convert to instructions.</p>
+                            <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+                                <button type="button" id="btn-calc-instructions">Calculate</button>
+                                <span id="sandbox-calc-result" style="font-size:12px;color:#666"></span>
+                            </div>
+                            <label>Max Instructions Per Call<input type="number" id="cfg-max-instructions" min="100000" step="100000"></label>
+                            <p class="hint">Instruction count limit per single execution (default: 10,000,000).</p>
+                        </div>
+                        <div class="config-section">
+                            <h3 data-i18n="HTTP Backend">HTTP Backend</h3>
+                            <label><span data-i18n="fan.http backend">fan.http backend</span>
+                                <select id="cfg-fan-http-backend">
+                                    <option value="c" data-i18n="fan.http_c (libcurl)">fan.http_c (libcurl)</option>
+                                    <option value="lua" data-i18n="fan.http_lua (pure Lua)">fan.http_lua (pure Lua)</option>
+                                </select>
+                            </label>
+                            <p class="hint" data-i18n="Select the fan.http implementation exposed to site sandboxes. The default uses C/libcurl; Lua can bypass libcurl/c-ares for diagnostics.">Select the fan.http implementation exposed to site sandboxes. The default uses C/libcurl; Lua can bypass libcurl/c-ares for diagnostics.</p>
+                        </div>
+                        <div class="config-section">
+                            <h3 data-i18n="Global HTTP Proxy">Global HTTP Proxy</h3>
+                            <label style="display:flex;align-items:center;gap:8px">
+                                <input type="checkbox" id="cfg-global-http-proxy-enabled" checked style="width:16px;height:16px;margin:0;padding:0;flex:0 0 auto">
+                                <span data-i18n="Enable global HTTP proxy">Enable global HTTP proxy</span>
+                            </label>
+                            <label><span data-i18n="HTTP/HTTPS proxy URL">HTTP/HTTPS proxy URL</span>
+                                <input type="text" id="cfg-global-http-proxy" class="config-input-fullwidth" spellcheck="false" autocomplete="off" dir="ltr" placeholder="http://user:password@proxy.example:8080">
+                            </label>
+                            <p class="hint" data-i18n="Routes site HTTP requests, AI/provider calls, curlimp, and Bash HTTP(S) requests through this proxy. Localhost addresses connect directly. The pure-Lua fan.http backend cannot proxy external requests. Uncheck Enable and save to disable without deleting the URL.">Routes site HTTP requests, AI/provider calls, curlimp, and Bash HTTP(S) requests through this proxy. Localhost addresses connect directly. The pure-Lua fan.http backend cannot proxy external requests. Uncheck Enable and save to disable without deleting the URL.</p>
+                            <p class="hint"><span data-i18n="Proxy status">Proxy status</span>: <strong id="cfg-global-http-proxy-status" data-i18n="Not configured">Not configured</strong></p>
+                            <div class="global-http-proxy-actions">
+                                <button type="button" id="btn-test-global-http-proxy" data-i18n="Test proxy">Test proxy</button>
+                                <button type="button" id="btn-save-global-http-proxy" data-i18n="Save proxy">Save proxy</button>
+                            </div>
+                            <p class="hint" id="cfg-global-http-proxy-test-result" role="status" aria-live="polite" hidden></p>
+                        </div>
+                        <div class="config-section">
+                            <h3>Bash Command Allowlist</h3>
+                            <p class="hint">When SANDBOX_UNRESTRICTED is off, root agents may still run these commands via the bash tool. Default working directory is the current site (slug) workspace; cwd is workspace-relative by default even when it starts with /, while absolute_cwd=true enables a host absolute cwd only in unrestricted mode. Restricted cwd rejects .. and allows workspace symlinks. One command name or absolute path per line (e.g. xcodegen, /usr/local/bin/swift). No shell metacharacters; only the primary executable is checked.</p>
+                            <textarea id="cfg-bash-command-allowlist" rows="6" placeholder="xcodegen&#10;swift&#10;xcodebuild" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;box-sizing:border-box;padding:8px 10px;line-height:1.4"></textarea>
+                            <label style="margin-top:12px">Bash PATH
+                                <input type="text" id="cfg-bash-path" class="config-input-fullwidth" autocomplete="off" spellcheck="false" placeholder="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin">
+                            </label>
+                            <p class="hint">PATH for the bash tool child process (colon-separated).</p>
+                            <button type="button" id="btn-save-sandbox" style="margin-top:6px">Save</button>
+                        </div>
+                        <div class="config-section" id="background-process-settings">
+                            <h3 data-i18n="Background processes">Background processes</h3>
+                            <p class="hint" data-i18n="Background limits apply to new jobs. Lowering concurrency does not stop existing jobs. Zero retention disables finished results; jobs do not survive restart.">Background limits apply to new jobs. Lowering concurrency does not stop existing jobs. Zero retention disables finished results; jobs do not survive restart.</p>
+                            <label><span data-i18n="Global active limit">Global active limit</span><input type="number" data-background-key="max_active" min="1" max="1024" step="1" required></label>
+                            <label><span data-i18n="Per-user active limit">Per-user active limit</span><input type="number" data-background-key="max_user_active" min="1" max="1024" step="1" required></label>
+                            <label><span data-i18n="Per-user/slug active limit">Per-user/slug active limit</span><input type="number" data-background-key="max_slug_active" min="1" max="1024" step="1" required></label>
+                            <label><span data-i18n="Output capture limit (bytes)">Output capture limit (bytes)</span><input type="number" data-background-key="capture_limit_bytes" min="1024" max="1048576" step="1" required></label>
+                            <label><span data-i18n="Finished-result retention (seconds)">Finished-result retention (seconds)</span><input type="number" data-background-key="retain_seconds" min="0" max="86400" step="1" required></label>
+                            <label><span data-i18n="Global finished-result limit">Global finished-result limit</span><input type="number" data-background-key="max_finished" min="0" max="4096" step="1" required></label>
+                            <button type="button" id="btn-save-background-process" data-i18n="Save background limits">Save background limits</button>
+                        </div>
+                        <div class="config-section">
+                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                <h3>User Instruction Usage</h3>
+                                <button type="button" id="btn-clear-instruction-usage" class="btn-small btn-danger">Clear All</button>
+                            </div>
+                            <p class="hint">Cumulative instructions consumed per user. Calls under 100K instructions are not counted.</p>
+                            <div id="sandbox-usage-list"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="users">
+                        <div class="config-section">
+                            <p class="hint">Global user pool. First registered user becomes admin. All site routes require login.</p>
+                            <div class="user-filter">
+                                <input type="text" id="user-filter-input" placeholder="Filter by username..." autocomplete="off" name="user-filter-search">
+                            </div>
+                            <div class="user-batch-bar">
+                                <button id="btn-select-all">Select All</button>
+                                <button id="btn-deselect-all">Deselect All</button>
+                                <span id="user-batch-actions" class="hidden">
+                                    <span id="user-batch-count">0 selected</span>
+                                    <button id="btn-batch-enable">Enable</button>
+                                    <button id="btn-batch-disable">Disable</button>
+                                    <button id="btn-batch-delete" class="danger">Delete</button>
+                                </span>
+                            </div>
+                            <div id="users-list"></div>
+                            <div class="user-add-form">
+                                <input type="text" id="user-input-name" placeholder="Username" autocomplete="off" name="new-user-name">
+                                <input type="password" id="user-input-pass" placeholder="Password" autocomplete="new-password" name="new-user-pass">
+                                <select id="user-input-role"><option value="user">user</option><option value="admin">admin</option></select>
+                                <button type="button" id="btn-add-user">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="usage">
+                        <div class="config-section">
+                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                <h3>My Usage</h3>
+                                <button type="button" id="btn-clear-my-usage" class="btn-small btn-danger">Clear</button>
+                            </div>
+                            <p class="hint">Lifetime totals per provider/model (Input / Output / Cache Create / Cache Read / Total).</p>
+                            <div id="my-usage-table"></div>
+                        </div>
+                        <div class="config-section" id="section-all-usage" style="display:none">
+                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                <h3>All Users</h3>
+                                <button type="button" id="btn-clear-all-usage" class="btn-small btn-danger">Clear All</button>
+                            </div>
+                            <p class="hint">All users, same columns as above (lifetime aggregates).</p>
+                            <div id="token-usage-table"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="model-pricing">
+                        <div class="config-section model-pricing-panel">
+                            <div class="model-pricing-toolbar">
+                                <div><h3 data-i18n="Model Pricing">Model Pricing</h3><p class="hint" data-i18n="USD per 1M tokens">USD per 1M tokens</p></div>
+                                <div class="model-pricing-toolbar-actions"><button type="button" id="btn-export-model-prices" data-i18n="Export JSON">Export JSON</button><button type="button" id="btn-import-model-prices" data-i18n="Import JSON" style="display:none">Import JSON</button><button type="button" id="btn-reset-model-prices" data-i18n="Reset">Reset</button><input type="file" id="model-prices-file" accept="application/json,.json" style="display:none"></div>
+                            </div>
+                            <div class="model-pricing-fetch">
+                                <div class="model-pricing-fetch-row"><input type="url" id="model-prices-url" value="https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json" aria-label="Prices URL"><button type="button" id="btn-fetch-model-prices" class="btn-primary" data-i18n="Fetch Prices">Fetch Prices</button></div>
+                                <p class="model-pricing-fetch-hint hint" data-i18n="Fetch LiteLLM model prices and update configured entries.">Fetch LiteLLM model prices and update configured entries.</p>
+                            </div>
+                            <div id="model-pricing-table" class="model-pricing-table-wrap"></div>
+                            <div id="model-pricing-form" class="model-pricing-form" style="display:none">
+                                <div class="model-pricing-form-title" data-i18n="Edit model pricing">Edit model pricing</div>
+                                <input type="hidden" id="model-price-id">
+                                <div class="model-pricing-form-grid">
+                                    <input id="model-price-model" data-i18n-placeholder="Model" placeholder="Model">
+                                    <input id="model-price-input" type="number" step="0.000001" min="0" data-i18n-placeholder="Input / 1M" placeholder="Input / 1M">
+                                    <input id="model-price-output" type="number" step="0.000001" min="0" data-i18n-placeholder="Output / 1M" placeholder="Output / 1M">
+                                    <input id="model-price-read" type="number" step="0.000001" min="0" data-i18n-placeholder="Cache Read / 1M" placeholder="Cache Read / 1M">
+                                    <input id="model-price-create" type="number" step="0.000001" min="0" data-i18n-placeholder="Cache Create / 1M" placeholder="Cache Create / 1M">
+                                </div>
+                                <div class="model-pricing-form-actions"><button type="button" id="btn-save-model-price" class="btn-primary" data-i18n="Save Price">Save Price</button><button type="button" id="btn-cancel-model-price" data-i18n="Cancel">Cancel</button></div>
+                            </div>
+                            <button type="button" id="btn-add-model-price" class="model-pricing-add" data-i18n="+ Add Model Price">+ Add Model Price</button>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="diagnostics">
+                        <div class="config-section" id="diag-memory-live">
+                            <h3 data-i18n="Live process memory">Live process memory</h3>
+                            <p class="hint memory-help" data-i18n="Independent counters, not a stacked breakdown. Lua and SQLite may be included in malloc totals. Reserved minus in-use is not exact fragmentation, and Footprint minus Lua is not native live memory.">Independent counters, not a stacked breakdown. Lua and SQLite may be included in malloc totals. Reserved minus in-use is not exact fragmentation, and Footprint minus Lua is not native live memory.</p>
+                            <p class="hint memory-help" data-i18n="Current values only, refreshed every 2 seconds while Diagnostics is visible. No history, forced GC or heap scan. Unsupported or untracked counters are unavailable. Hover for meaning, source and exact bytes.">Current values only, refreshed every 2 seconds while Diagnostics is visible. No history, forced GC or heap scan. Unsupported or untracked counters are unavailable. Hover for meaning, source and exact bytes.</p>
+                            <div class="memory-controls"><button type="button" id="btn-memory-pause" data-i18n="Pause sampling">Pause sampling</button><span id="diag-memory-status" role="status" aria-live="polite"></span></div>
+                            <div id="diag-memory-values" class="memory-values"></div>
+                            <svg id="diag-memory-chart" viewBox="0 0 900 200" role="img" aria-label="Current memory comparison" data-i18n-aria-label="Current memory comparison"></svg>
+                            <h3 data-i18n="Libevent event status">Libevent event status</h3>
+                            <p class="hint memory-help" data-i18n="Current main event_base state, not connection counts. Do not sum counters.">Current main event_base state, not connection counts. Do not sum counters.</p>
+                            <div class="memory-values" id="diag-event-values">
+                                <div class="memory-metric"><span data-i18n="Added events">Added events</span><strong id="diag-events-added"></strong></div>
+                                <div class="memory-metric"><span data-i18n="Active events">Active events</span><strong id="diag-events-active"></strong></div>
+                                <div class="memory-metric"><span data-i18n="Virtual events">Virtual events</span><strong id="diag-events-virtual"></strong></div>
+                                <div class="memory-metric"><span data-i18n="Event base">Event base</span><strong id="diag-events-base"></strong></div>
+                                <div class="memory-metric"><span data-i18n="Event loop">Event loop</span><strong id="diag-events-loop"></strong></div>
+                            </div>
+                        </div>
+                        <div class="config-section">
+                            <p class="hint">Test connectivity for WebSocket, SSE, and API endpoints.</p>
+                            <div class="diagnostics-tool-link">
+                                <div class="diagnostics-tool-copy">
+                                    <h3>LLM Trace</h3>
+                                    <p class="hint">Inspect raw request/response traffic and every streaming chunk.</p>
+                                </div>
+                                <a class="button-link" href="llm-trace.html" target="_blank" rel="noopener">Open LLM Trace</a>
+                            </div>
+                            <button id="btn-run-diagnostics">Run Tests</button>
+                            <div id="diag-results">
+                                <div class="diag-row" id="diag-ws">
+                                    <span class="diag-indicator"></span>
+                                    <span class="diag-label">WebSocket</span>
+                                    <span class="diag-detail"></span>
+                                </div>
+                                <div class="diag-row" id="diag-sse">
+                                    <span class="diag-indicator"></span>
+                                    <span class="diag-label">SSE</span>
+                                    <span class="diag-detail"></span>
+                                </div>
+                                <div class="diag-row" id="diag-api">
+                                    <span class="diag-indicator"></span>
+                                    <span class="diag-label">API</span>
+                                    <span class="diag-detail"></span>
+                                </div>
+                            </div>
+                            <div class="lua-console config-section" style="margin-top:16px">
+                                <h3 data-i18n="Lua Console">Lua Console</h3>
+                                <p class="hint" data-i18n="Run diagnostic Lua in the top-level Luan runtime environment. This is root-only; print output and errors are captured below.">Run diagnostic Lua in the top-level Luan runtime environment. This is root-only; print output and errors are captured below.</p>
+                                <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+                                    <button type="button" id="btn-lua-console-run" class="btn-primary" data-i18n="Run">Run</button>
+                                    <button type="button" id="btn-lua-console-clear" data-i18n="Clear">Clear</button>
+                                </div>
+                                <textarea id="lua-console-script" spellcheck="false" autocapitalize="off" autocomplete="off" style="width:100%;min-height:180px;font-family:monospace" aria-label="Lua script" data-i18n-aria-label="Lua script">print("Hello from Lua")</textarea>
+                                <pre id="lua-console-output" role="log" aria-live="polite" style="margin-top:8px;max-height:300px;overflow:auto;white-space:pre-wrap"></pre>
+                            </div>
+                        </div>
+                        <div class="config-section" style="margin-top:16px">
+                            <h3>Function Tracker</h3>
+                            <p class="hint">Track sandbox functions loaded via load(). Detects leaks when old versions aren't GC'd.</p>
+                            <div style="display:flex;gap:8px;margin-bottom:8px">
+                                <button id="btn-func-refresh">Refresh</button>
+                                <button id="btn-func-gc">Force GC</button>
+                            </div>
+                            <div id="func-tracker-summary" style="font-size:13px;color:#555"></div>
+                            <div id="func-tracker-results"></div>
+                        </div>
+                        <div class="config-section" style="margin-top:16px">
+                            <h3>Lua Memory</h3>
+                            <button id="btn-lua-memory" style="margin-bottom:8px">Refresh</button>
+                            <div id="lua-memory-summary" style="font-size:13px;color:#555;margin-bottom:8px"></div>
+                            <div id="lua-memory-details"></div>
+                        </div>
+                        <div class="config-section" style="margin-top:16px">
+                            <h3 data-i18n="Active Processes">Active Processes</h3>
+                            <p class="hint" data-i18n="One-shot external processes currently running under the event loop (mostly long bash tasks). The registry is normally empty; entries appear only while a process is still running.">One-shot external processes currently running under the event loop (mostly long bash tasks). The registry is normally empty; entries appear only while a process is still running.</p>
+                            <div style="display:flex;gap:8px;margin-bottom:8px">
+                                <button id="btn-proc-refresh" data-i18n="Refresh">Refresh</button>
+                                <button id="btn-proc-kill-all" class="danger" data-i18n="Kill All">Kill All</button>
+                            </div>
+                            <div id="proc-manager-summary" style="font-size:13px;color:#555;margin-bottom:8px"></div>
+                            <div id="proc-manager-results"></div>
+                        </div>
+                    </div>
+                    <div class="config-tab-content" data-tab="maintenance">
+                        <div class="config-section">
+                            <div class="maintenance-status">
+                                <span id="maint-status-text">Checking...</span>
+                                <button id="btn-maint-toggle" class="danger"></button>
+                            </div>
+                            <div id="maint-actions" class="hidden">
+                                <div class="config-section">
+                                    <h3>Backup</h3>
+                                    <p class="hint">Full backup includes all workspaces and system database.</p>
+                                    <button id="btn-maint-backup">Download Backup</button>
+                                </div>
+                                <div class="config-section">
+                                    <h3>Restore</h3>
+                                    <p class="hint">Upload a previous backup to completely reset the system. This will overwrite all data.</p>
+                                    <div class="maint-restore-row">
+                                        <input type="file" id="maint-restore-file" accept=".tar.gz,.tgz">
+                                        <button id="btn-maint-restore" class="danger">Restore</button>
+                                    </div>
+                                </div>
+                                <div class="config-section">
+                                    <h3>Database</h3>
+                                    <p class="hint">Switch system metadata between MariaDB and SQLite3. Data is migrated automatically if the target database is empty.</p>
+                                    <div id="maint-db-switch" class="maint-db-info">
+                                        <span>Current: <strong id="maint-db-type">-</strong></span>
+                                        <button id="btn-maint-db-switch">Switch to <span id="maint-db-target">-</span></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </div>
+            <div id="site-view" class="hidden">
+                <header id="site-header">
+                    <button type="button" id="btn-mobile-sites" class="mobile-only-btn" title="Sites" aria-label="Sites">☰</button>
+                    <button type="button" id="btn-slug-access" class="site-permission-status-btn" title="Permission and status" aria-label="Permission and status" data-i18n-title="Permission and status" data-i18n-aria-label="Permission and status"><svg class="site-permission-status-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19 6v5.1c0 4.6-2.9 8.1-7 9.7-4.1-1.6-7-5.1-7-9.7V6l7-2.8Z"/><path d="m8.7 12 2.1 2.1 4.6-4.6"/></svg></button>
+                    <h2 id="site-title"></h2>
+                    <div class="header-actions">
+                        <div class="view-segment" id="view-segment" role="group" aria-label="Content view">
+                            <button type="button" id="btn-view-none" data-view="none">None</button>
+                            <button type="button" id="btn-view-files" data-view="files">Files</button>
+                            <button type="button" id="btn-view-preview" data-view="preview">Preview</button>
+                        </div>
+                        <button id="btn-open-site" class="site-open-icon-btn" title="Open site in browser" aria-label="Open site in browser"><svg class="site-open-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg></button>
+                        <button id="btn-agent" title="AI Agent">Agent</button>
+                        <button id="btn-cron" title="Cron Jobs">Cron</button>
+                        <button id="btn-widgets" title="Widgets">Widgets</button>
+                        <button id="btn-site-logs" title="Site Logs">Logs</button>
+                        <div class="header-more" id="site-more-menu">
+                            <button type="button" id="btn-site-more" title="More">⋯</button>
+                            <div class="header-more-dropdown hidden" id="site-more-dropdown">
+                                <button type="button" id="btn-rename-site" title="Rename Site" data-i18n="Rename">Rename</button>
+                                <button type="button" id="btn-download-site" title="Download Site" data-i18n="Download">Download</button>
+                                <button type="button" id="btn-empty-trash" title="Empty Recycle Bin" data-i18n="Empty Recycle Bin">Empty Recycle Bin</button>
+                                <button type="button" id="btn-clear-file-history" title="Clear File Operation History" data-i18n="Clear File Operation History">Clear File Operation History</button>
+                                <button type="button" id="btn-compact-database" title="Compact Database" data-i18n="Compact Database">Compact Database</button>
+                                <button type="button" id="btn-delete-site" title="Delete Site" class="danger" data-i18n="Delete">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                <div id="site-content">
+                    <div id="file-panel">
+                        <div class="panel-header">
+                            <span id="current-path">Files</span>
+                            <div class="panel-actions">
+                                <button id="btn-new-file" title="New File">+ File</button>
+                                <button id="btn-new-dir" title="New Directory">+ Dir</button>
+                                <button id="btn-link-dir" class="hidden" title="Link local file or directory">+ Link</button>
+                            </div>
+                        </div>
+                        <ul id="file-list"></ul>
+                        <div id="file-upload-progress" class="file-upload-progress hidden" aria-hidden="true">
+                            <div class="file-upload-progress-bar" id="file-upload-progress-bar"></div>
+                            <div class="file-upload-progress-label" id="file-upload-progress-label">Uploading…</div>
+                        </div>
+                    </div>
+                    <div id="preview-panel" class="hidden">
+                        <div class="preview-nav" id="preview-nav">
+                            <button type="button" id="btn-preview-back" title="Back" aria-label="Back" data-i18n-title="Back" data-i18n-aria-label="Back" disabled>←</button>
+                            <button type="button" id="btn-preview-forward" title="Forward" aria-label="Forward" data-i18n-title="Forward" data-i18n-aria-label="Forward" disabled>→</button>
+                            <button type="button" id="btn-preview-reload" title="Reload" aria-label="Reload" data-i18n-title="Reload" data-i18n-aria-label="Reload">↻</button>
+                            <button type="button" id="btn-preview-home" title="Home" aria-label="Home" data-i18n-title="Home" data-i18n-aria-label="Home">⌂</button>
+                            <span class="preview-nav-url" id="preview-nav-url"></span>
+                        </div>
+                        <iframe id="site-iframe"></iframe>
+                    </div>
+                    <div id="editor-panel" class="hidden">
+                        <div class="panel-header">
+                            <span id="editor-filename"></span>
+                            <span id="editor-unsaved" class="editor-unsaved hidden">Unsaved</span>
+                            <div class="panel-actions">
+                                <button id="btn-save">Save</button>
+                                <button id="btn-close-editor">Close</button>
+                            </div>
+                        </div>
+                        <div id="editor-wrap">
+                            <pre id="editor-highlight" aria-hidden="true"></pre>
+                            <textarea id="editor" spellcheck="false"></textarea>
+                        </div>
+                    </div>
+                    <div id="chat-width-handle" class="hidden"></div>
+                    <div id="chat-panel" class="hidden">
+                        <div class="panel-header">
+                            <span>Agent</span>
+                            <span id="chat-item-count" class="chat-item-count" title="Messages in this conversation"></span>
+                            <div class="panel-actions">
+                                <button id="btn-memory-chat" title="Memory">Memory</button>
+                                <button id="btn-compact-chat" title="Compact">Compact</button>
+                                <button id="btn-rollback-chat" title="Rollback">Rollback</button>
+                                <button id="btn-clear-chat" title="Clear">Clear</button>
+                            </div>
+                        </div>
+                        <div id="chat-thread-bar" class="chat-thread-bar" aria-label="Chat threads">
+                            <div id="chat-thread-tabs" class="chat-thread-tabs"></div>
+                            <div class="chat-thread-actions">
+                                <button type="button" id="btn-chat-thread-closed" class="chat-thread-btn" title="Reopen or delete closed threads">Closed</button>
+                            </div>
+                        </div>
+                        <div id="chat-todo-overlay" class="chat-todo-overlay" aria-live="polite">
+                            <div class="chat-todo-title">Todo</div>
+                            <div class="chat-todo-list" id="chat-todo-list"></div>
+                        </div>
+                        <div id="chat-messages"></div>
+                        <div id="chat-provider-bar">
+                            <select id="chat-provider-select" title="AI Provider" onchange="saveChatProviderPref(this.value);updateModelSelect()"><option value="" disabled selected>Loading providers…</option></select>
+                            <select id="chat-model-select" title="Model" onchange="saveChatModelPref(this.value)" style="display:none"></select>
+                            <span id="chat-usage" class="chat-usage"></span>
+                        </div>
+                        <div id="chat-pending-list" class="chat-pending-list" aria-live="polite"></div>
+                        <div id="chat-resize-handle"></div>
+                        <div id="chat-resume-bar" class="chat-resume-bar hidden" role="status">
+                            <span class="chat-resume-hint" data-i18n="Conversation stopped mid-turn (e.g. after a tool result). Resume to continue.">Conversation stopped mid-turn (e.g. after a tool result). Resume re-dispatches existing history.</span>
+                            <span class="chat-resume-actions">
+                                <button type="button" id="btn-chat-resume" class="chat-resume-btn">▶ <span data-i18n="Resume">Resume</span></button>
+                            </span>
+                        </div>
+                        <div id="chat-auto-hook" class="chat-auto-hook">
+                            <div class="chat-auto-hook-head">
+                                <label class="chat-auto-hook-toggle"><input type="checkbox" id="ah-enabled"> Auto-Hook</label>
+                                <span class="chat-auto-hook-summary" id="ah-summary"></span>
+                                <button type="button" id="ah-toggle" class="chat-auto-hook-edit" title="Configure">⚙</button>
+                            </div>
+                            <div class="chat-auto-hook-body hidden" id="ah-body">
+                                <label class="chat-auto-hook-field"><span class="chat-auto-hook-label">Completion word <span class="hint">(matched when the reply equals it, ignoring punctuation and spaces)</span></span>
+                                    <input type="text" id="ah-safety" placeholder="e.g. all tasks done" maxlength="200">
+                                </label>
+                                <label class="chat-auto-hook-field">Auto-send text
+                                    <textarea id="ah-text" rows="2" maxlength="2000" placeholder="e.g. Are all tasks done? Reply: all tasks done when finished"></textarea>
+                                </label>
+                                <label class="chat-auto-hook-field">Max auto-sends
+                                    <input type="number" id="ah-max" min="1" value="1">
+                                </label>
+                                <div class="chat-auto-hook-actions">
+                                    <button type="button" id="ah-save" class="btn-small">Save</button>
+                                    <button type="button" id="ah-cancel" class="btn-small">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="chat-input-area">
+                            <div id="upload-progress" class="hidden"></div>
+                            <div id="chat-attach-col">
+                                <button type="button" id="btn-chat-attach" title="Attach image or document (pdf/docx/xlsx)" aria-label="Attach image or document"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+                                <input type="file" id="chat-image-input" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx" multiple hidden>
+                            </div>
+                            <div id="chat-compose">
+                                <div id="chat-image-previews" class="chat-image-previews hidden"></div>
+                                <textarea id="chat-input" placeholder="Ask the agent… (paste or attach images)" rows="2"></textarea>
+                            </div>
+                            <button id="btn-send-chat"><span class="send-label">Send</span><span class="send-key-hint" id="send-key-hint"></span></button>
+                            <div id="chat-skill-mention" class="chat-skill-mention hidden" role="listbox" aria-label="AI skills"></div>
+                        </div>
+                        <div id="chat-quick-replies" class="chat-quick-replies hidden"></div>
+                    </div>
+                    <div id="cron-panel" class="hidden">
+                        <div class="panel-header">
+                            <span>Cron Jobs</span>
+                            <div class="panel-actions">
+                                <button id="btn-add-cron" title="Add Job">+ Job</button>
+                            </div>
+                        </div>
+                        <div id="cron-content">
+                            <div id="cron-jobs"></div>
+                            <div id="cron-logs-section">
+                                <div class="cron-logs-header">
+                                    <h4>Recent Logs</h4>
+                                    <button id="btn-refresh-cron-logs" class="btn-icon" title="Refresh logs">Refresh</button>
+                                </div>
+                                <div id="cron-logs"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="widgets-panel" class="hidden">
+                        <div class="panel-header">
+                            <span>Widgets <code id="widgets-panel-slug" class="widgets-panel-slug"></code></span>
+                            <div class="panel-actions">
+                                <button id="btn-widgets-refresh" title="Refresh">Refresh</button>
+                            </div>
+                        </div>
+                        <div id="widgets-content">
+                            <div class="widgets-tabs">
+                                <button type="button" class="widgets-tab active" data-wtab="durable">Persistent</button>
+                                <button type="button" class="widgets-tab" data-wtab="live">Live</button>
+                            </div>
+                            <div class="widgets-search">
+                                <input type="text" id="widgets-search-input" placeholder="Search widgets…" autocomplete="off">
+                            </div>
+                            <div id="widgets-durable"></div>
+                            <div id="widgets-live" class="hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile navigation">
+            <button type="button" data-mobile-tab="chat" title="Chat">Chat</button>
+            <button type="button" data-mobile-tab="files" title="Files">Files</button>
+            <button type="button" data-mobile-tab="settings" title="Settings">Settings</button>
+        </nav>
+    </div>
+
+    <dialog id="dialog-cron-job">
+        <form method="dialog" id="cron-job-form" novalidate>
+            <h3 id="cron-dialog-title">New Cron Job</h3>
+            <label>Name<input type="text" id="cron-input-name" required></label>
+            <label>Type
+                <select id="cron-input-type">
+                    <option value="agent">Agent (AI prompt)</option>
+                    <option value="http">HTTP Request</option>
+                    <option value="lua">Lua Script</option>
+                </select>
+            </label>
+            <label>Schedule<input type="text" id="cron-input-schedule" placeholder="* * * * *" required></label>
+            <p class="hint">Cron format: minute hour day month weekday</p>
+            <label><span data-i18n="Max Scheduled Runs">Max Scheduled Runs</span><input type="number" id="cron-input-max-runs" placeholder="Unlimited" min="0"></label>
+            <p class="hint" data-i18n="Scheduled runs only; manual runs do not count. 0 or empty means unlimited. Scheduling turns off at the limit.">Scheduled runs only; manual runs do not count. 0 or empty means unlimited. Scheduling turns off at the limit.</p>
+            <div id="cron-agent-fields">
+                <label>Prompt<textarea id="cron-input-prompt" rows="6" placeholder="Task for the AI agent..."></textarea></label>
+                <label>Provider<select id="cron-input-provider"></select></label>
+                <label>Max Iterations<input type="number" id="cron-input-max-iter" placeholder="50" min="1" max="500"></label>
+                <p class="hint">Maximum tool call rounds per execution (default: 50)</p>
+            </div>
+            <div id="cron-http-fields" class="hidden">
+                <label>Method
+                    <select id="cron-input-method">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                    </select>
+                </label>
+                <label>Path<input type="text" id="cron-input-path" placeholder="api/endpoint"></label>
+                <label>Body<textarea id="cron-input-body" rows="5" placeholder='{"key":"value"}'></textarea></label>
+            </div>
+            <div id="cron-lua-fields" class="hidden">
+                <label>Script<textarea id="cron-input-script" rows="8" placeholder="-- Lua code runs in site sandbox&#10;local r = fan.http.get('https://example.com')&#10;return r.body"></textarea></label>
+            </div>
+            <ul id="cron-validation-errors" class="cron-validation-errors hidden" role="alert" aria-live="assertive"></ul>
+            <div class="dialog-actions">
+                <button type="button" id="btn-cron-cancel">Cancel</button>
+                <button type="submit" id="btn-cron-save">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialog-provider">
+        <form method="dialog" id="provider-form" class="provider-form-layout">
+            <h3 id="provider-dialog-title">Edit Provider</h3>
+
+            <div class="provider-form-body">
+            <fieldset class="provider-section">
+                <legend>Identity</legend>
+                <label>Name<input type="text" id="prov-name" required placeholder="e.g. Production OpenAI"></label>
+                <label>Type<select id="prov-type">
+                    <option value="openai">OpenAI Compatible</option>
+                    <option value="openai-responses">OpenAI Responses API</option>
+                    <option value="grok-console">Grok Console (xAI)</option>
+                    <option value="glm">GLM (Zhipu BigModel)</option>
+                    <option value="github-copilot">GitHub Copilot</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="sap_ai_core">SAP AI Core</option>
+                    <option value="provider_group">Provider Group</option>
+                </select></label>
+            </fieldset>
+
+            <fieldset class="provider-section" id="prov-auth-standard">
+                <legend>Authentication</legend>
+                <label><span data-i18n="API Key">API Key</span><div class="sensitive-input-wrap"><input type="password" id="prov-api-key" autocomplete="off" spellcheck="false"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-api-key" aria-label="Show API key" aria-pressed="false" title="Show API key">&#128065;</button></div></label>
+                <label id="prov-gemini-auth-label" class="hidden"><span data-i18n="Gemini Header Name">Gemini Header Name</span><input type="text" id="prov-gemini-header-name" autocomplete="off" spellcheck="false" placeholder="Authorization"><span data-i18n="Gemini Header Value">Gemini Header Value</span><div class="sensitive-input-wrap"><input type="password" id="prov-gemini-header-value" autocomplete="off" spellcheck="false" placeholder="Bearer …"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-gemini-header-value" aria-label="Show Gemini header value" aria-pressed="false" title="Show Gemini header value">&#128065;</button></div></label>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="prov-auth-sap">
+                <legend>SAP OAuth</legend>
+                <label><span data-i18n="API Mode">API Mode</span><select id="prov-sap-api-mode">
+                    <option value="deployment" data-i18n="Deployment Inference">Deployment Inference</option>
+                    <option value="orchestration" data-i18n="Orchestration Workflow v2">Orchestration Workflow v2</option>
+                </select></label>
+                <label><span data-i18n="Auth URL">Auth URL</span><input type="url" id="prov-auth-url" placeholder="https://...authentication...hana.ondemand.com"></label>
+                <label><span data-i18n="Client ID">Client ID</span><input type="text" id="prov-client-id" autocomplete="off"></label>
+                <label><span data-i18n="Client Secret">Client Secret</span><div class="sensitive-input-wrap"><input type="password" id="prov-client-secret" autocomplete="off" spellcheck="false"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-client-secret" aria-label="Show client secret" aria-pressed="false" title="Show client secret">&#128065;</button></div></label>
+                <label><span data-i18n="Resource Group">Resource Group</span><input type="text" id="prov-resource-group" placeholder="default"></label>
+                <label id="prov-orchestration-url-label" class="hidden"><span data-i18n="Detected Orchestration URL">Detected Orchestration URL</span><input type="url" id="prov-orchestration-url" readonly placeholder="Fetch to detect a RUNNING orchestration deployment"></label>
+                <label id="prov-orchestration-config-label"><span data-i18n="Orchestration Modules JSON (Optional)">Orchestration Modules JSON (Optional)</span><textarea id="prov-orchestration-config" rows="7" placeholder="Optional. Leave empty to use the default workflow behavior."></textarea></label>
+                <label id="prov-orchestration-placeholders-label"><span data-i18n="Orchestration Placeholder Values JSON (Optional)">Orchestration Placeholder Values JSON (Optional)</span><textarea id="prov-orchestration-placeholders" rows="3" placeholder="Optional. Leave empty if no placeholder values are needed."></textarea></label>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="prov-auth-copilot">
+                <legend>GitHub Copilot Authentication</legend>
+                <div id="copilot-auth-status" class="copilot-auth-status">Loading…</div>
+                <div id="copilot-auth-pending" class="copilot-auth-pending hidden">
+                    <ol class="copilot-steps">
+                        <li>
+                            <div class="copilot-step-label">Open verification page</div>
+                            <a id="copilot-verify-link" target="_blank" rel="noopener" class="copilot-step-link">https://github.com/login/device</a>
+                        </li>
+                        <li>
+                            <div class="copilot-step-label">Enter this code</div>
+                            <div class="copilot-code-row">
+                                <code id="copilot-user-code">----</code>
+                                <button type="button" id="btn-copilot-copy-code" class="btn-small copilot-copy">Copy</button>
+                            </div>
+                        </li>
+                    </ol>
+                    <div class="copilot-poll-hint" id="copilot-poll-hint">Waiting for authorization…</div>
+                </div>
+                <div class="copilot-auth-actions">
+                    <button type="button" id="btn-copilot-login">Sign in to GitHub</button>
+                    <button type="button" id="btn-copilot-logout" class="btn-small">Sign out</button>
+                    <button type="button" id="btn-copilot-refresh" class="btn-small">Refresh status</button>
+                </div>
+                <label>API Mode<select id="prov-copilot-api">
+                    <option value="responses">Responses API (/responses)</option>
+                    <option value="completions">Chat Completions (/chat/completions)</option>
+                    <option value="messages" data-i18n="Anthropic Messages (/v1/messages, Claude)">Anthropic Messages (/v1/messages, Claude)</option>
+                </select></label>
+            </fieldset>
+
+            <fieldset class="provider-section" id="prov-model-section">
+                <legend>Model</legend>
+                <div class="hint" id="prov-custom-model-status"></div>
+                <div class="prov-modality-tabs" id="prov-modality-tabs" role="tablist">
+                    <button type="button" class="prov-mod-tab active" data-modality="text" role="tab">Text / chat</button>
+                    <button type="button" class="prov-mod-tab" data-modality="image" role="tab">Image generation</button>
+                    <button type="button" class="prov-mod-tab" data-modality="video" role="tab">Video generation</button>
+                </div>
+
+                <div class="prov-mod-panel active" id="prov-panel-text" data-modality="text">
+                    <label id="prov-model-label">Text model
+                        <div class="model-input-row">
+                            <input type="text" id="prov-model" placeholder="chat / text model id">
+                            <button type="button" class="btn-fetch-models" title="Fetch available models">Fetch</button>
+                        </div>
+                        <select id="prov-model-select" class="prov-model-select hidden" data-model-input="prov-model"></select>
+                    </label>
+                    <label class="prov-test-prompt-label">Test prompt
+                        <textarea id="prov-test-prompt-text" class="prov-test-prompt" rows="2" placeholder="What model are you?">What model are you?</textarea>
+                    </label>
+                    <div class="prov-mod-test-row">
+                        <button type="button" class="btn-test" data-test-modality="text">Test Connection</button>
+                    </div>
+                    <div class="prov-mod-result" id="prov-result-text"></div>
+                </div>
+
+                <div class="prov-mod-panel" id="prov-panel-image" data-modality="image">
+                    <label id="prov-model-image-label">Image model
+                        <div class="model-input-row">
+                            <input type="text" id="prov-model-image" placeholder="e.g. grok-imagine-image / cogview-3-plus">
+                            <button type="button" class="btn-fetch-models" title="Fetch available models">Fetch</button>
+                        </div>
+                        <select id="prov-model-image-select" class="prov-model-select hidden" data-model-input="prov-model-image"></select>
+                    </label>
+                    <label class="prov-test-prompt-label">Test prompt
+                        <textarea id="prov-test-prompt-image" class="prov-test-prompt" rows="2" placeholder="A simple test image of a red apple on a white table">A simple test image of a red apple on a white table</textarea>
+                    </label>
+                    <div class="prov-mod-test-row">
+                        <button type="button" class="btn-test" data-test-modality="image">Test Connection</button>
+                    </div>
+                    <div class="prov-mod-result" id="prov-result-image"></div>
+                </div>
+
+                <div class="prov-mod-panel" id="prov-panel-video" data-modality="video">
+                    <label id="prov-model-video-label">Video model
+                        <div class="model-input-row">
+                            <input type="text" id="prov-model-video" placeholder="e.g. grok-imagine-video / cogvideox-2">
+                            <button type="button" class="btn-fetch-models" title="Fetch available models">Fetch</button>
+                        </div>
+                        <select id="prov-model-video-select" class="prov-model-select hidden" data-model-input="prov-model-video"></select>
+                    </label>
+                    <label class="prov-test-prompt-label">Test prompt
+                        <textarea id="prov-test-prompt-video" class="prov-test-prompt" rows="2" placeholder="A short test clip of waves on a beach">A short test clip of waves on a beach</textarea>
+                    </label>
+                    <div class="prov-mod-test-row">
+                        <button type="button" class="btn-test" data-test-modality="video">Test Connection</button>
+                    </div>
+                    <div class="prov-mod-result" id="prov-result-video"></div>
+                </div>
+
+                <label>Base URL<input type="url" id="prov-base-url"></label>
+                <div class="provider-row">
+                    <label><span data-i18n="Context Length">Context Length</span><input type="number" id="prov-context" min="1"></label>
+                    <label><span data-i18n="Input Context Length">Input Context Length</span><input type="number" id="prov-input-context" min="1"></label>
+                    <label><span data-i18n="Max Output Tokens">Max Output Tokens</span><input type="number" id="prov-max-tokens" min="1"></label>
+                </div>
+                <div class="provider-row provider-max-messages-row">
+                    <label class="provider-max-messages-field"><span class="provider-field-title" title="Compact history before it reaches this many messages (leave empty for no limit)" data-i18n-title="Compact history before it reaches this many messages (leave empty for no limit)">Max Messages</span><input type="number" id="prov-max-items" min="1" placeholder="e.g. 512"></label>
+                    <label><span class="provider-field-title" title="Prompt cache expiry time used by server-side Agent compaction" data-i18n="Prompt Cache TTL (seconds)" data-i18n-title="Prompt cache expiry time used by server-side Agent compaction">Prompt Cache TTL (seconds)</span><input type="number" id="prov-prompt-cache-ttl" min="0" placeholder="300"></label>
+                </div>
+                <div class="provider-row">
+                    <label><span class="provider-field-title" title="Which API field to use for output token limit" data-i18n-title="Which API field to use for output token limit">API Parameter Name</span><select id="prov-max-tokens-key">
+                        <option value="">max_completion_tokens (default)</option>
+                        <option value="max_tokens">max_tokens (legacy / GLM)</option>
+                    </select></label>
+                </div>
+                <div class="provider-row">
+                    <label><span class="provider-field-title" title="Optional reasoning effort for compatible OpenAI APIs; SAP AI Core Chat Completions only (not Claude deployments)" data-i18n-title="Optional reasoning effort for compatible OpenAI APIs; SAP AI Core Chat Completions only (not Claude deployments)">Reasoning Effort</span><select id="prov-reasoning-effort">
+                        <option value="">Auto</option>
+                        <option value="none">No additional reasoning</option>
+                        <option value="minimal">Minimum reasoning</option>
+                        <option value="low">Low reasoning</option>
+                        <option value="medium">Medium reasoning</option>
+                        <option value="high">High reasoning</option>
+                        <option value="xhigh">Very high reasoning</option>
+                        <option value="max">Maximum reasoning</option>
+                    </select></label>
+                    <label id="prov-reasoning-summary-label"><span class="provider-field-title" title="Optional reasoning summary for Responses APIs; None omits the parameter" data-i18n-title="Optional reasoning summary for Responses APIs; None omits the parameter">Reasoning Summary</span><select id="prov-reasoning-summary">
+                        <option value="" data-i18n-text0="Reasoning summary: None">None</option>
+                        <option value="auto">Auto</option>
+                        <option value="concise">Concise</option>
+                        <option value="detailed">Detailed</option>
+                    </select></label>
+                </div>
+                <label>Custom Headers<textarea id="prov-headers" rows="3" placeholder="Header-Name: value (one per line)"></textarea></label>
+                <label>Options (JSON)<textarea id="prov-opts" rows="2" placeholder='{"temperature": 0.7, "top_p": 0.9}'></textarea></label>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="prov-group-section">
+                <legend>Group Members (priority order)</legend>
+                <p class="hint">Select providers to include. First available provider will be used; failed providers are skipped for 1 minute.</p>
+                <div id="prov-group-list"></div>
+                <div class="prov-mod-test-row">
+                    <button type="button" id="btn-test-group" class="btn-test">Test Connection</button>
+                </div>
+            </fieldset>
+
+            </div>
+
+            <div class="dialog-actions provider-form-footer">
+                <div class="provider-footer-buttons">
+                    <div id="prov-validation" class="provider-validation hidden" style="flex:1"></div>
+                    <div class="dialog-actions-right">
+                        <button type="button" id="btn-provider-cancel">Cancel</button>
+                        <button type="submit" id="btn-provider-save">Save</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialog-mcp-server">
+        <form method="dialog" id="mcp-server-form">
+            <h3 id="mcp-server-dialog-title">Add MCP Server</h3>
+
+            <fieldset class="provider-section">
+                <legend>Identity</legend>
+                <div style="display:flex;align-items:center;gap:12px">
+                    <label style="flex:1">Name<input type="text" id="mcp-name" required placeholder="e.g. filesystem, fetch, my-mcp"></label>
+                    <label class="checkbox-label"><input type="checkbox" id="mcp-enabled" checked> Enabled</label>
+                </div>
+            </fieldset>
+
+            <fieldset class="provider-section">
+                <legend>Transport</legend>
+                <label><span data-i18n="Type">Type</span><select id="mcp-transport">
+                    <option value="stdio">stdio (local process)</option>
+                    <option value="http">HTTP</option>
+                    <option value="streamable-http">Streamable HTTP</option>
+                    <option value="site-streamable">Streamable Site</option>
+                    <option value="root" data-i18n="Root API (API token)">Root API (API token)</option>
+                    <option value="git">Git (builtin)</option>
+                    <option value="gh">GitHub CLI (builtin)</option>
+                    <option value="ssh">SSH (builtin service)</option>
+                    <option value="chrome-devtools">Chrome DevTools (builtin)</option>
+                </select></label>
+                <p class="hint" id="mcp-ssh-hint" style="display:none;margin-top:8px">SSH is a service only: enable it here, then the agent opens a session with <code>host</code> plus <code>identity_file</code> (sandbox key path) and/or <code>password</code>. It gets back a numeric <code>session_id</code> and reuses it on later calls (host/auth can be omitted); <code>ssh_list</code> shows active sessions. Sessions are isolated per site. Secrets are never stored in MCP config.</p>
+                <p class="hint" id="mcp-cdt-hint" style="display:none;margin-top:8px">Chrome DevTools speaks CDP directly to a Chrome remote-debugging port (no <code>npx</code> subprocess). Unlike the puppeteer-based upstream MCP, this can read <strong>HttpOnly cookies</strong>. Set <code>default_endpoint</code> below (or leave empty for <code>http://127.0.0.1:9222</code>). Use the <code>launch_chrome</code> tool to spawn Chrome on demand; only loopback endpoints are supported. macOS / Linux only in v1.</p>
+            </fieldset>
+            <fieldset class="provider-section hidden" id="mcp-ssh-section">
+                <legend>SSH</legend>
+                <label><span>Maximum simultaneous SSH sessions per slug</span><input type="number" id="mcp-ssh-max-sessions" min="1" step="1" value="3"></label>
+                <p class="hint">Shared by all SSH connections opened by one slug. Default: 3; enter a positive integer.</p>
+            </fieldset>
+
+            <fieldset class="provider-section" id="mcp-stdio-section">
+                <legend>Process</legend>
+                <label>Command<input type="text" id="mcp-command" placeholder="executable only, e.g. xcrun, npx, python3"></label>
+                <label>Arguments<textarea id="mcp-args" rows="3" placeholder="one per line, e.g.&#10;mcpbridge&#10;&#10;or:&#10;-y&#10;@modelcontextprotocol/server-filesystem&#10;/tmp"></textarea></label>
+                <label>Environment Variables<textarea id="mcp-env" rows="3" placeholder="KEY=value (one per line)"></textarea></label>
+                <p class="hint">For <code>xcrun mcpbridge</code>: Xcode prompts for tool permission on each fresh process. Test Connection reuses the running connection when command/args/env are unchanged, so you only get prompted once after editing.</p>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="mcp-http-section">
+                <legend>Server</legend>
+                <label>URL<input type="text" id="mcp-url" placeholder="https://mcp.example.com/rpc"></label>
+                <label>Headers<textarea id="mcp-headers" rows="3" placeholder="Key: Value (one per line)&#10;e.g. Authorization: Bearer xxx"></textarea></label>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="mcp-site-section">
+                <legend>Streamable Site</legend>
+                <label>Site<select id="mcp-site-slug"></select></label>
+                <label>Endpoint path<input type="text" id="mcp-site-path" placeholder="mcp" value="mcp"></label>
+                <p class="hint">Calls the selected site as the current user, without storing an API token. The site should expose a Streamable HTTP MCP handler at this path.</p>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="mcp-root-section">
+                <legend data-i18n="Root API">Root API</legend>
+                <label><span data-i18n="API Token">API Token</span><select id="mcp-root-token"></select></label>
+                <p class="hint" data-i18n="Exposes fine-grained Luan Management API tools through MCP. Every call is authorized by the selected API token's scopes and site permissions.">Exposes fine-grained Luan Management API tools through MCP. Every call is authorized by the selected API token's scopes and site permissions.</p>
+            </fieldset>
+
+            <fieldset class="provider-section hidden" id="mcp-cdt-section">
+                <legend>Chrome DevTools</legend>
+                <label>Default endpoint<input type="text" id="mcp-cdt-endpoint" placeholder="http://127.0.0.1:9222 (default if empty)"></label>
+                <p class="hint">Only loopback hosts (<code>127.0.0.1</code> / <code>localhost</code>) can be spawned by <code>launch_chrome</code>. Any tool call may still override the endpoint via its <code>endpoint</code> argument.</p>
+            </fieldset>
+
+            <div id="mcp-validation" class="provider-validation hidden"></div>
+
+            <div class="dialog-actions">
+                <button type="button" id="btn-mcp-test" class="btn-test">Test Connection</button>
+                <div class="dialog-actions-right">
+                    <button type="button" id="btn-mcp-server-cancel">Cancel</button>
+                    <button type="submit" id="btn-mcp-server-save">Save</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialog-service-connection" class="service-connection-dialog">
+        <form method="dialog" id="service-connection-form" class="provider-form-layout">
+            <h3 id="service-connection-dialog-title">Add Service Connection</h3>
+            <div class="provider-form-body">
+                <fieldset class="provider-section">
+                    <legend>Connection</legend>
+                    <label>Type<select id="sc-type"><option value="ssh">SSH</option><option value="http" disabled>HTTP (coming soon)</option><option value="database" disabled>Database (coming soon)</option></select></label>
+                    <label>Name<input id="sc-name" required maxlength="128"></label>
+                    <div class="sc-inline-fields"><label>Host<input id="sc-host" required maxlength="255"></label><label>Port<input id="sc-port" type="number" min="1" max="65535" value="22"></label></div>
+                    <label>Username<input id="sc-username" maxlength="128"></label>
+                </fieldset>
+                <fieldset class="provider-section" id="sc-ssh-section">
+                    <legend>SSH Authentication</legend>
+                    <label>Authentication method<select id="sc-auth-type"><option value="password">Password</option><option value="key">SSH key</option><option value="password_key">SSH key + password</option></select></label>
+                    <div id="sc-password-fields">
+                        <label>Password<input id="sc-password" type="password" autocomplete="new-password" placeholder="******"><span class="hint">Editing: ****** means keep the existing password; delete it to clear, or enter a new password.</span></label>
+                    </div>
+                    <label><span data-i18n="SSH legacy host key algorithms">SSH legacy host key algorithms</span><select id="sc-legacy-algorithms"><option value="default" data-i18n="Modern defaults">Modern defaults</option><option value="rsa" data-i18n="Allow ssh-rsa">Allow ssh-rsa</option><option value="rsa_dss" data-i18n="Allow ssh-rsa and ssh-dss">Allow ssh-rsa and ssh-dss</option></select><span class="hint" data-i18n="Only enable for legacy SSH servers that do not offer modern host key algorithms.">Only enable for legacy SSH servers that do not offer modern host key algorithms.</span></label>
+                    <div id="sc-key-fields">
+                        <label>Private key absolute path<input id="sc-identity-file" placeholder="/etc/ssh/service_ed25519" autocomplete="off"><span class="hint">Server-side absolute path; this is not a sandbox path.</span></label>
+                        <label>Key passphrase<input id="sc-passphrase" type="password" autocomplete="new-password" placeholder="******"><span class="hint">Editing: ****** means keep the existing passphrase; delete it to clear, or enter a new passphrase.</span></label>
+                    </div>
+                </fieldset>
+                <fieldset class="provider-section">
+                    <legend>SSH Host Verification</legend>
+                    <label>Known hosts absolute path<input id="sc-known-hosts" placeholder="/etc/ssh/ssh_known_hosts"><span class="hint">Optional server-side absolute path.</span></label>
+                    <label>Strict host key checking<select id="sc-strict"><option value="accept-new">accept-new</option><option value="yes">yes</option><option value="no">no</option></select></label>
+                </fieldset>
+                <fieldset class="provider-section">
+                    <legend>Access</legend>
+                    <div class="api-token-perms sc-slug-perms">
+                        <label class="api-token-perm-check"><input type="checkbox" id="sc-all-sites"> <span data-i18n="All sites">All sites</span></label>
+                        <div id="sc-sites-list" class="api-token-sites-list"></div>
+                    </div>
+                    <label class="checkbox-label"><input type="checkbox" id="sc-enabled" checked> <span data-i18n="Enabled">Enabled</span></label>
+                </fieldset>
+            </div>
+            <div class="dialog-actions provider-form-footer">
+                <div id="sc-validation" class="provider-validation hidden"></div>
+                <div class="provider-footer-buttons"><button type="button" id="btn-sc-test" class="btn-test">Test Connection</button><div class="dialog-actions-right"><button type="button" id="btn-sc-cancel">Cancel</button><button type="submit">Save</button></div></div>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialog-new-site">
+        <form method="dialog">
+            <h3 data-i18n="New Site">New Site</h3>
+            <div id="new-site-menu" class="new-site-menu">
+                <button type="button" class="new-site-choice" data-new-site-mode="empty" data-i18n="Create empty site">Create empty site</button>
+                <button type="button" class="new-site-choice" data-new-site-mode="archive" data-i18n="Import archive">Import archive</button>
+                <button type="button" class="new-site-choice" data-new-site-mode="clone" data-i18n="Clone from Git">Clone from Git</button>
+            </div>
+            <div id="new-site-empty-form" class="new-site-form hidden">
+                <label data-i18n="Name">Name<input type="text" id="input-site-name" required></label>
+                <label><span data-i18n="Slug (optional)">Slug (optional)</span><input type="text" id="input-site-slug" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*" placeholder="auto-generated if empty"></label>
+            </div>
+            <div id="new-site-clone-form" class="new-site-form hidden">
+                <label><span data-i18n="Repository URL">Repository URL</span><input type="url" id="input-clone-url" placeholder="https://github.com/org/repository" autocomplete="off"></label>
+                <label><span data-i18n="Name">Name</span><input type="text" id="input-clone-name"></label>
+                <label><span data-i18n="Slug">Slug</span><input type="text" id="input-clone-slug" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*"></label>
+                <label><span data-i18n="Branch or tag (optional)">Branch or tag (optional)</span><input type="text" id="input-clone-branch"></label>
+                <label><span data-i18n="Shallow clone depth">Shallow clone depth</span><input type="number" id="input-clone-depth" min="1" max="1000" value="1"></label>
+                <div id="clone-status" class="hint hidden" role="status"></div>
+                <pre id="clone-log" class="clone-log hidden" aria-live="polite"></pre>
+            </div>
+            <div id="site-upload-zone" class="upload-zone hidden">
+                <span class="upload-zone-text" data-i18n="Drop a .luansite.tar.gz file or choose one">Drop a <code>.luansite.tar.gz</code> file or choose one</span>
+                <input type="file" id="site-upload-input" accept=".gz,.tar,.tgz,application/gzip" hidden>
+                <button type="button" id="btn-pick-site-archive" class="link-button" data-i18n="Choose file">Choose file</button>
+                <div id="site-upload-status" class="hint hidden"></div>
+                <div id="site-upload-progress" class="upload-zone-progress hidden" aria-hidden="true">
+                    <div class="upload-zone-progress-bar" id="site-upload-progress-bar"></div>
+                    <div class="upload-zone-progress-label" id="site-upload-progress-label">Uploading…</div>
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" id="btn-cancel-site" data-i18n="Cancel">Cancel</button>
+                <button type="submit" id="btn-confirm-site" data-i18n="Create">Create</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialog-rename-site">
+        <form method="dialog">
+            <h3>Rename Site</h3>
+            <label>Name<input type="text" id="input-rename-name" required></label>
+            <label>Slug<input type="text" id="input-rename-slug" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*" required></label>
+            <p class="hint">Changing the slug renames the workspace folder, URL path, and clears any active chat session for this site.</p>
+            <div class="dialog-actions">
+                <button type="button" id="btn-cancel-rename">Cancel</button>
+                <button type="submit" id="btn-confirm-rename">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dialog-conflict">
+        <h3>Workspace Exists</h3>
+        <p>A workspace directory already exists for this slug. What would you like to do?</p>
+        <div class="dialog-actions">
+            <button type="button" id="btn-conflict-cancel">Cancel</button>
+            <button type="button" id="btn-conflict-reuse">Reuse Files</button>
+            <button type="button" id="btn-conflict-reset">Reset (Clean)</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-restore">
+        <form method="dialog">
+            <h3>Restore Workspace</h3>
+            <div id="restore-step-upload">
+                <label class="file-upload-label">
+                    <input type="file" id="restore-file-input" accept=".tar.gz,.tgz,application/gzip,application/x-gzip,application/x-tar">
+                    <span>Choose or drag backup .tar.gz file here</span>
+                </label>
+                <p id="restore-file-name" class="hint"></p>
+            </div>
+            <div id="restore-status" class="hidden"></div>
+            <div class="dialog-actions">
+                <button type="button" id="btn-restore-cancel">Cancel</button>
+                <button type="submit" id="btn-restore-confirm" class="hidden">Restore</button>
+            </div>
+        </form>
+    </dialog>
+
+<dialog id="dialog-rollback">
+        <h3>Rollback Chat</h3>
+        <p class="hint">Select a conversation and message to roll back to.</p>
+        <select id="rollback-source-select"></select>
+        <div id="rollback-list" class="dialog-checklist"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-rollback-cancel">Cancel</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-closed-threads">
+        <h3>Closed Threads</h3>
+        <p class="hint">Reopen a fork tab, or permanently delete it (history is archived first).</p>
+        <div id="closed-threads-list" class="closed-threads-list"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-closed-threads-close">Close</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-trash">
+        <h3>Recycle Bin</h3>
+        <div id="trash-list"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-trash-close">Close</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-provider-export">
+        <h3>Export Providers</h3>
+        <div class="provider-select-header">
+            <label><input type="checkbox" id="export-select-all" checked> Select All</label>
+        </div>
+        <div id="export-provider-list" class="provider-check-list"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-export-cancel">Cancel</button>
+            <button type="button" id="btn-export-confirm">Export</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-provider-import">
+        <h3>Import Providers</h3>
+        <div class="provider-select-header">
+            <label><input type="checkbox" id="import-select-all" checked> Select All</label>
+        </div>
+        <div id="import-provider-list" class="provider-check-list"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-import-cancel">Cancel</button>
+            <button type="button" id="btn-import-confirm">Import Selected</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-token-create" style="min-width:420px">
+        <h3>Create API Token</h3>
+        <div class="token-create-body">
+            <label>Name<input type="text" id="token-create-name" placeholder="e.g. CI/CD, script"></label>
+            <label>Token <span class="hint">(optional — leave blank to auto-generate)</span><input type="text" id="token-create-token" placeholder="leave blank to auto-generate" autocomplete="off" spellcheck="false"></label>
+            <div class="api-token-perms">
+                <label class="api-token-perm-check"><input type="checkbox" id="token-create-all-sites"> All sites</label>
+                <div id="token-create-sites-list" class="api-token-sites-list"></div>
+            </div>
+            <div class="api-token-perms">
+                <label class="api-token-perm-check api-token-api-warn"><input type="checkbox" id="token-create-allow-api"> <span data-i18n="Allow All Management API">Allow All Management API</span></label>
+                <p class="hint" data-i18n="Grants all Management API permissions. Site selections below still limit which sites the token may access.">Grants all Management API permissions. Site selections below still limit which sites the token may access.</p>
+                <div id="token-create-api-scopes" class="api-token-scope-grid">
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="sites:read"> Sites: Read</label><label><input type="checkbox" data-token-scope="sites:write"> Sites: Write</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="files:read"> Files: Read</label><label><input type="checkbox" data-token-scope="files:write"> Files: Write</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="chat:read"> Chat: Read</label><label><input type="checkbox" data-token-scope="chat:write"> Chat: Write</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tools:execute"> Tools: Execute</label><label><input type="checkbox" data-token-scope="cron:read"> Cron: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="cron:write"> Cron: Write</label><label><input type="checkbox" data-token-scope="cron:execute"> Cron: Execute</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="process:read"> <span data-i18n="Processes: Read">Processes: Read</span></label><label><input type="checkbox" data-token-scope="process:kill"> <span data-i18n="Processes: Stop">Processes: Stop</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="logs:read"> Logs: Read</label><label><input type="checkbox" data-token-scope="llm_traces:read"> LLM Trace: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="llm_traces:delete"> LLM Trace: Delete</label><label><input type="checkbox" data-token-scope="usage:read"> Usage: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="usage:delete"> Usage: Delete</label><label><input type="checkbox" data-token-scope="providers:read"> Providers: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="providers:write"> Providers: Write</label><label><input type="checkbox" data-token-scope="pricing:read"> Pricing: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="pricing:write"> Pricing: Write</label><label><input type="checkbox" data-token-scope="tokens:read"> Tokens: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tokens:write"> Tokens: Write</label><label><input type="checkbox" data-token-scope="users:read"> Users: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="users:write"> Users: Write</label><label><input type="checkbox" data-token-scope="memory:read"> Memory: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="memory:write"> Memory: Write</label><label><input type="checkbox" data-token-scope="widgets:read"> Widgets: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="widgets:write"> Widgets: Write</label><span></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-token-create-cancel">Cancel</button>
+            <button type="button" id="btn-token-create-save">Create</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-token-edit" style="min-width:420px">
+        <h3 id="token-edit-title">Edit Token Permissions</h3>
+        <div class="token-edit-body">
+            <div class="api-token-perms">
+                <label class="api-token-perm-check"><input type="checkbox" id="token-edit-all-sites"> All sites</label>
+                <div id="token-edit-sites-list" class="api-token-sites-list"></div>
+                <p class="hint" data-i18n="These site selections control Site Web Service access only. They do not affect Management API access.">These site selections control Site Web Service access only. They do not affect Management API access.</p>
+            </div>
+            <div class="api-token-perms">
+                <label class="api-token-perm-check api-token-api-warn"><input type="checkbox" id="token-edit-allow-api"> <span data-i18n="Allow All Management API">Allow All Management API</span></label>
+                <p class="hint" data-i18n="Grants all Management API permissions. Site selections below still limit which sites the token may access.">Grants all Management API permissions. Site selections below still limit which sites the token may access.</p>
+                <div id="token-edit-api-scopes" class="api-token-scope-grid">
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="sites:read"> Sites: Read</label><label><input type="checkbox" data-token-scope="sites:write"> Sites: Write</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="files:read"> Files: Read</label><label><input type="checkbox" data-token-scope="files:write"> Files: Write</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="chat:read"> Chat: Read</label><label><input type="checkbox" data-token-scope="chat:write"> Chat: Write</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tools:execute"> Tools: Execute</label><label><input type="checkbox" data-token-scope="cron:read"> Cron: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="cron:write"> Cron: Write</label><label><input type="checkbox" data-token-scope="cron:execute"> Cron: Execute</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="process:read"> <span data-i18n="Processes: Read">Processes: Read</span></label><label><input type="checkbox" data-token-scope="process:kill"> <span data-i18n="Processes: Stop">Processes: Stop</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="logs:read"> Logs: Read</label><label><input type="checkbox" data-token-scope="llm_traces:read"> LLM Trace: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="llm_traces:delete"> LLM Trace: Delete</label><label><input type="checkbox" data-token-scope="usage:read"> Usage: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="usage:delete"> Usage: Delete</label><label><input type="checkbox" data-token-scope="providers:read"> Providers: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="providers:write"> Providers: Write</label><label><input type="checkbox" data-token-scope="pricing:read"> Pricing: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="pricing:write"> Pricing: Write</label><label><input type="checkbox" data-token-scope="tokens:read"> Tokens: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tokens:write"> Tokens: Write</label><label><input type="checkbox" data-token-scope="users:read"> Users: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="users:write"> Users: Write</label><label><input type="checkbox" data-token-scope="memory:read"> Memory: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="memory:write"> Memory: Write</label><label><input type="checkbox" data-token-scope="widgets:read"> Widgets: Read</label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="widgets:write"> Widgets: Write</label><span></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-token-edit-cancel">Cancel</button>
+            <button type="button" id="btn-token-edit-save">Save</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-widget-view" style="min-width:520px;max-width:760px">
+        <h3 id="widget-view-title">Widget</h3>
+        <div id="widget-view-body" class="widget-view-body"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-widget-copy-json">Copy JSON</button>
+            <button type="button" id="btn-widget-delete" class="danger">Delete</button>
+            <button type="button" id="btn-widget-view-close">Close</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-slug-access" class="slug-access-dialog">
+        <h3 id="slug-access-title" data-i18n="Permission and status">Permission and status</h3>
+        <p class="hint" data-i18n="Choose which resources this slug may use. Every MCP server, including built-in transports, requires explicit access.">Choose which resources this slug may use. Every MCP server, including built-in transports, requires explicit access.</p>
+        <div id="slug-unrestricted-scopes" class="slug-unrestricted-scopes"></div>
+        <div id="slug-access-tabs" class="slug-access-tabs" role="tablist">
+            <button type="button" class="slug-access-tab active" data-access-tab="api_tokens" data-i18n="API Tokens">API Tokens</button>
+            <button type="button" class="slug-access-tab" data-access-tab="mcp_servers" data-i18n="MCP Servers">MCP Servers</button>
+            <button type="button" class="slug-access-tab" data-access-tab="service_connections" data-i18n="Service Connections">Service Connections</button>
+            <button type="button" class="slug-access-tab" data-access-tab="skills" data-i18n="Skills">Skills</button>
+            <button type="button" class="slug-access-tab" data-access-tab="status" data-i18n="Status">Status</button>
+        </div>
+        <div id="slug-access-body" class="slug-access-body"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-slug-access-cancel" data-i18n="Cancel">Cancel</button>
+            <button type="button" id="btn-slug-access-save" data-i18n="Save">Save</button>
+        </div>
+    </dialog>
+
+    <script src="/_common/i18n.js?v=20261208-cdp-review-1"></script>
+    <script src="/_shared/keybindings.js"></script>
+    <script src="/_shared/tool-format.js?v=20261216-git-process-1"></script>
+    <script src="/_shared/chat-engine.js"></script>
+    <script src="/_shared/chat-list.js"></script>
+    <script src="/_shared/memory-panel.js"></script>
+    <script src="/_shared/floating-panel.js"></script>
+    <script src="/_shared/todo-panel.js"></script>
+    <script src="/_shared/process-panel.js?v=20261029-modal-top-layer-1"></script>
+    <script src="/_common/clear-confirm.js"></script>
+    <script src="/_common/confirm-modal.js"></script>
+    <script src="/_shared/connection.js?v=20261028-live-logs"></script>
+    <script src="highlight.min.js?v=11.11.1"></script>
+    <script src="app.js?v=20261207-site-filters-2"></script>
+    <script src="memory-diagnostics.js?v=20261207-counter-reasons-1"></script>
+</body>
+</html>

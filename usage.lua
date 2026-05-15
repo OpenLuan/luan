@@ -1,0 +1,43 @@
+-- Token usage normalization. See docs for full background.
+--
+-- Two provider styles produce semantically different usage payloads:
+--   OpenAI: prompt_tokens already includes cached + creation; total = prompt + completion.
+--   Anthropic native: prompt_tokens is the *new* (uncached) input; total may be missing or
+--                     follow a different convention.
+--
+-- extract_usage() folds cache back into prompt_tokens so downstream code can treat
+-- prompt_tokens as the true total input (including all cache hits and writes), and
+-- tokens_used == prompt_tokens + completion_tokens always holds.
+
+local M = {}
+
+function M.extract(usage)
+    if not usage then
+        return {tokens_used=0, prompt_tokens=0, completion_tokens=0,
+                cached_tokens=0, cache_creation_tokens=0}
+    end
+    local prompt     = usage.prompt_tokens         or 0
+    local completion = usage.completion_tokens     or 0
+    local total      = usage.total_tokens          or 0
+    local cached     = usage.cached_tokens         or 0
+    local creation   = usage.cache_creation_tokens or 0
+    if (cached > 0 or creation > 0) then
+        if not (total > 0 and total == prompt + completion) then
+            -- Anthropic-native or unknown style: prompt is "uncached new input",
+            -- fold cache reads + writes back into the prompt total.
+            prompt = prompt + cached + creation
+        end
+        -- OpenAI style: prompt already includes cache; leave it alone.
+    end
+    return {
+        tokens_used           = prompt + completion,
+        prompt_tokens         = prompt,
+        completion_tokens     = completion,
+        cached_tokens         = cached,
+        cache_creation_tokens = creation,
+        reasoning_tokens      = usage.reasoning_tokens,
+        cost                  = usage.cost,
+    }
+end
+
+return M

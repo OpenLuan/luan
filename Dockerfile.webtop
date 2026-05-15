@@ -1,0 +1,101 @@
+# Build Luan on the LinuxServer webtop Ubuntu desktop image.
+# Keep webtop's /init entrypoint so the desktop and Luan run under s6-overlay.
+FROM luafan/luafan2-ubuntu:latest AS native-builder
+ARG TARGETARCH
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc wget tar lua5.3-dev libssl-dev libevent-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY native/luafan2/ /usr/local/include/luafan2/
+COPY curl-impersonate/ /tmp/curl-impersonate/
+RUN sh /tmp/curl-impersonate/build.sh "${TARGETARCH:-arm64}" /native-out
+
+FROM luafan/luafan2-ubuntu:latest AS file-scan-builder
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc lua5.3-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY native/ /tmp/file-scan/
+RUN sh /tmp/file-scan/build.sh /file-scan-out
+
+FROM luafan/luafan2-ubuntu:latest AS runtime-base
+
+FROM runtime-base AS compatibility-libs
+ARG TARGETARCH
+RUN case "${TARGETARCH:-arm64}" in \
+      amd64) multiarch=x86_64-linux-gnu ;; \
+      arm64) multiarch=aarch64-linux-gnu ;; \
+      *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && mkdir -p "/compat/usr/lib/${multiarch}" \
+    && cp "/usr/lib/${multiarch}/libevent-2.1.so.7.0.1" "/compat/usr/lib/${multiarch}/" \
+    && cp "/usr/lib/${multiarch}/libevent_openssl-2.1.so.7.0.1" "/compat/usr/lib/${multiarch}/" \
+    && cp "/usr/lib/${multiarch}/libmariadb.so.3" "/compat/usr/lib/${multiarch}/"
+
+FROM lscr.io/linuxserver/webtop:ubuntu-xfce
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    MARIA_DATABASE_NAME=luan \
+    SERVICE_PORT=8080 \
+    WEBROOT=/root/web
+
+COPY --from=runtime-base /usr/local/bin/fan /usr/local/bin/fan
+COPY --from=runtime-base /usr/local/bin/fan.so /usr/local/bin/fan.so
+COPY --from=runtime-base /root/config.d /root/config.d
+COPY --from=runtime-base /root/ctxpool.lua /root/ctxpool.lua
+COPY --from=runtime-base /root/json.lua /root/json.lua
+COPY --from=runtime-base /root/lru.lua /root/lru.lua
+COPY --from=runtime-base /root/mapping.lua /root/mapping.lua
+COPY --from=runtime-base /root/mime.types /root/mime.types
+COPY --from=runtime-base /root/mimetypes.lua /root/mimetypes.lua
+COPY --from=runtime-base /root/route.lua /root/route.lua
+COPY --from=runtime-base /root/service.lua /root/service.lua
+COPY --from=runtime-base /root/webfile.lua /root/webfile.lua
+COPY --from=runtime-base /root/weakify.lua /root/weakify.lua
+COPY --from=runtime-base /usr/local/share/lua/5.3/config.lua /usr/local/share/lua/5.3/config.lua
+COPY --from=runtime-base /usr/local/share/lua/5.3/fan /usr/local/share/lua/5.3/fan
+COPY --from=compatibility-libs /compat/ /
+ARG TARGETARCH
+RUN case "${TARGETARCH:-arm64}" in \
+      amd64) multiarch=x86_64-linux-gnu ;; \
+      arm64) multiarch=aarch64-linux-gnu ;; \
+      *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && ln -sf libevent-2.1.so.7.0.1 "/usr/lib/${multiarch}/libevent-2.1.so.7" \
+    && ln -sf libevent_openssl-2.1.so.7.0.1 "/usr/lib/${multiarch}/libevent_openssl-2.1.so.7" \
+    && ldconfig
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       bash ca-certificates git gcc luarocks lua5.3 liblua5.3-dev libssl-dev zlib1g-dev \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local luafilesystem \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local md5 \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local lua-zlib \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local openssl \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local lbase64 \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local lua-iconv \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local lpeg \
+       && LUA_INCDIR=/usr/include/lua5.3 luarocks --lua-version=5.3 install --tree=/usr/local lua-protobuf \
+       && (apt-get install -y --no-install-recommends gh || true) \
+       && apt-get purge -y --auto-remove gcc liblua5.3-dev libssl-dev zlib1g-dev luarocks \
+       && apt-get install -y --no-install-recommends liblua5.3-0 libevent-core-2.1-7t64 \
+       && rm -rf /usr/local/include /var/lib/apt/lists/* /root/.cache /tmp/*
+
+COPY --from=native-builder /native-out/ /usr/local/
+COPY --from=file-scan-builder /file-scan-out/lib/lua/5.3/file_scan.so /usr/local/lib/lua/5.3/
+
+COPY *.lua /root/
+COPY tests/*.lua /root/unit/
+COPY providers /root/providers
+COPY handle /root/handle
+COPY database /root/database
+COPY service /root/service
+COPY web /root/web
+COPY scripts /root/scripts
+RUN bash /root/scripts/hash_assets.sh /root/web \
+    && mkdir -p /etc/s6-overlay/s6-rc.d/luan /etc/s6-overlay/s6-rc.d/user/contents.d \
+    && printf 'longrun\n' > /etc/s6-overlay/s6-rc.d/luan/type \
+    && touch /etc/s6-overlay/s6-rc.d/user/contents.d/luan
+COPY docker/luan-s6-run /etc/s6-overlay/s6-rc.d/luan/run
+RUN chmod 0755 /etc/s6-overlay/s6-rc.d/luan/run
+
+WORKDIR /root/
+VOLUME ["/root/workspaces"]

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: #f5f5f5;
+        }
+        .box {
+            background: #fff;
+            padding: 32px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            width: 340px;
+        }
+        h2 { margin-bottom: 20px; font-size: 18px; }
+        label { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 500; }
+        input {
+            display: block;
+            width: 100%;
+            margin-top: 4px;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #89b4fa;
+            color: #1e1e2e;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        button:hover { background: #74a8f7; }
+        .err { color: #e74c3c; font-size: 12px; margin-bottom: 8px; display: none; }
+        .hint { display: block; font-size: 11px; color: #888; margin-top: 4px; font-weight: normal; }
+        .toggle { text-align: center; margin-top: 16px; font-size: 13px; }
+        .toggle a { color: #89b4fa; cursor: pointer; text-decoration: none; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <div id="login-view">
+            <h2>Login</h2>
+            <p class="err" id="login-err"></p>
+            <form id="login-form">
+                <label>Username<input name="username" required></label>
+                <label>Password<input type="password" name="password" required></label>
+                <label style="flex-direction:row;display:flex;align-items:center;gap:6px"><input type="checkbox" name="exclusive" style="width:auto;margin:0"> Exclusive login</label>
+                <button type="submit">Login</button>
+            </form>
+            <div class="toggle"><a id="show-register">Register</a></div>
+        </div>
+        <div id="register-view" class="hidden">
+            <h2>Register</h2>
+            <p class="err" id="reg-err"></p>
+            <form id="register-form">
+                <label>Username<input name="username" required></label>
+                <label>Password<input type="password" name="password" required></label>
+                <label id="activation-label" class="hidden">Activation Key<input name="activation_key"><span class="hint">First user registration requires the server activation key (set by admin in ACTIVATION_KEY env var)</span></label>
+                <button type="submit">Register</button>
+            </form>
+            <div class="toggle"><a id="show-login">Back to Login</a></div>
+        </div>
+    </div>
+    <script src="/_common/i18n.js"></script>
+    <script>
+        const loginView = document.getElementById('login-view');
+        const registerView = document.getElementById('register-view');
+        document.getElementById('show-register').onclick = () => { loginView.classList.add('hidden'); registerView.classList.remove('hidden'); checkStatus(); };
+        document.getElementById('show-login').onclick = () => { registerView.classList.add('hidden'); loginView.classList.remove('hidden'); };
+
+        async function checkStatus() {
+            const r = await fetch('/_api/auth/status');
+            const d = await r.json();
+            if (d.has_users && !d.registration_open) {
+                document.getElementById('show-register').style.display = 'none';
+                return;
+            }
+            document.getElementById('activation-label').classList.toggle('hidden', !d.needs_activation_key);
+            const errEl = document.getElementById('reg-err');
+            if (d.needs_activation_key && !d.activation_key_configured) {
+                errEl.textContent = LuanI18n.t('Server ACTIVATION_KEY not configured or too short (min 6 chars). Please ask the admin to set it.');
+                errEl.style.display = 'block';
+            } else {
+                errEl.style.display = 'none';
+            }
+        }
+
+        function getRedirect() {
+            const params = new URLSearchParams(location.search);
+            return params.get('redirect') || '/';
+        }
+
+        document.getElementById('login-form').onsubmit = async function(e) {
+            e.preventDefault();
+            const fd = new FormData(this);
+            const payload = {username: fd.get('username'), password: fd.get('password')};
+            if (this.querySelector('[name=exclusive]').checked) payload.exclusive = true;
+            const r = await fetch('/_api/auth/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            if (r.ok) {
+                location.href = getRedirect();
+            } else {
+                const d = await r.json();
+                const el = document.getElementById('login-err');
+                el.textContent = d.error || LuanI18n.t('Login failed');
+                el.style.display = 'block';
+            }
+        };
+
+        document.getElementById('register-form').onsubmit = async function(e) {
+            e.preventDefault();
+            const fd = new FormData(this);
+            const body = {username: fd.get('username'), password: fd.get('password')};
+            if (fd.get('activation_key')) body.activation_key = fd.get('activation_key');
+            const r = await fetch('/_api/auth/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            });
+            if (r.ok) {
+                location.href = getRedirect();
+            } else {
+                const d = await r.json();
+                const el = document.getElementById('reg-err');
+                el.textContent = d.error || LuanI18n.t('Registration failed');
+                el.style.display = 'block';
+            }
+        };
+
+        checkStatus();
+
+        // Auto-switch to register view and pre-fill activation key from URL params.
+        // Used by native app "Open in Browser" when no user exists yet.
+        (function() {
+            const params = new URLSearchParams(location.search);
+            if (params.get('register') === '1') {
+                loginView.classList.add('hidden');
+                registerView.classList.remove('hidden');
+                const key = params.get('activation_key') || '';
+                if (key) {
+                    const input = document.querySelector('#register-form [name=activation_key]');
+                    if (input) input.value = key;
+                }
+            }
+        })();
+    </script>
+</body>
+</html>

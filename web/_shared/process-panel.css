@@ -1,0 +1,244 @@
+.chat-process-overlay {
+    position: absolute;
+    left: 10px;
+    top: 78px;
+    z-index: 19;
+    width: min(280px, calc(100% - 20px));
+    max-height: min(34vh, 220px);
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.88);
+    color: #e2e8f0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 11px;
+    line-height: 1.35;
+}
+.chat-process-overlay[hidden] { display: none; }
+.chat-process-title {
+    padding: 6px 10px 4px;
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+}
+.chat-process-overlay.is-dragging,
+.chat-process-overlay.is-dragging * { cursor: grabbing !important; }
+.chat-process-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: calc(min(34vh, 220px) - 25px);
+    overflow: auto;
+    padding: 0 7px 7px;
+    pointer-events: auto;
+    overscroll-behavior: contain;
+}
+.chat-process-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 7px;
+    border-left: 3px solid #38bdf8;
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.45);
+}
+.chat-process-item[role="button"] { cursor: pointer; }
+.chat-process-item[role="button"]:hover,
+.chat-process-item[role="button"]:focus-visible { background: rgba(51, 65, 85, 0.85); outline: 2px solid #38bdf8; outline-offset: 1px; }
+.chat-process-meta { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.chat-process-info { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; color: #94a3b8; font-size: 10px; }
+.chat-process-info .chat-process-id,
+.chat-process-duration,
+.chat-process-separator { flex: 0 0 auto; }
+.chat-process-info .chat-process-thread { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #94a3b8; }
+.chat-process-separator { color: #64748b; }
+.chat-process-item code { color: #f1f5f9; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.chat-process-item .chat-process-command,
+.chat-process-item .chat-process-cwd {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    max-height: 2.8em;
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+.chat-process-item .chat-process-cwd { color: #94a3b8; font-size: 9px; font-weight: 400; }
+.chat-process-kill {
+    flex: 0 0 auto;
+    border: 1px solid rgba(248, 113, 113, 0.6);
+    border-radius: 5px;
+    padding: 3px 7px;
+    background: rgba(127, 29, 29, 0.35);
+    color: #fecaca;
+    cursor: pointer;
+    font-size: 10px;
+}
+.chat-process-kill:hover:not(:disabled) { background: rgba(185, 28, 28, 0.75); }
+.chat-process-kill:disabled { cursor: wait; opacity: 0.6; }
+.chat-process-log-drawer {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 18px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.68);
+    color: #e2e8f0;
+    font: 13px/1.5 system-ui, sans-serif;
+}
+.chat-process-log-drawer[open] { display: flex; }
+.chat-process-log-drawer::backdrop { background: transparent; }
+.chat-process-log-card {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 980px);
+    max-height: min(88vh, 850px);
+    overflow: hidden;
+    border: 1px solid #475569;
+    border-radius: 12px;
+    background: #0f172a;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+}
+.chat-process-log-header,
+.chat-process-log-stream-head,
+.chat-process-log-card footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chat-process-log-header { padding: 14px 18px; border-bottom: 1px solid #334155; }
+.chat-process-log-header strong { font-size: 15px; }
+.chat-process-log-state { margin-top: 3px; color: #94a3b8; font-size: 12px; }
+.chat-process-log-command,
+.chat-process-log-cwd { min-width: 0; padding: 10px 18px; border-bottom: 1px solid #334155; background: #111c31; }
+.chat-process-log-command-label,
+.chat-process-log-cwd-label { margin-bottom: 4px; color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.chat-process-log-command-value,
+.chat-process-log-cwd-value { display: block; max-height: 7.5em; overflow: auto; color: #f8fafc; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.chat-process-log-close,
+.chat-process-log-card button {
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 5px 9px;
+    background: #1e293b;
+    color: #e2e8f0;
+    cursor: pointer;
+    font: inherit;
+}
+.chat-process-log-close { font-size: 20px !important; line-height: 1; }
+.chat-process-log-notice { padding: 7px 18px; color: #cbd5e1; background: #1e293b; }
+.chat-process-log-notice[hidden] { display: none; }
+.chat-process-log-notice.is-error { color: #fecaca; background: #450a0a; }
+.chat-process-log-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; color: #cbd5e1; }
+.chat-process-log-follow { display: flex; align-items: center; gap: 7px; color: #cbd5e1; }
+.chat-process-log-follow input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; padding: 0; }
+.chat-process-log-download { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #64748b; border-radius: 7px; padding: 7px 11px; background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 600; text-decoration: none; transition: background .15s, border-color .15s, transform .15s; }
+.chat-process-log-download:hover { border-color: #93c5fd; background: #26364f; transform: translateY(-1px); }
+.chat-process-log-download:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.chat-process-log-download span[aria-hidden="true"] { font-size: 16px; line-height: 1; }
+.chat-process-log-streams { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 0 14px 14px; }
+.chat-process-log-streams section[hidden] { display: none; }
+.chat-process-log-streams section { display: flex; flex-direction: column; min-width: 0; min-height: 220px; overflow: hidden; border: 1px solid #334155; border-radius: 8px; background: #020617; }
+.chat-process-log-stream-head { padding: 7px 9px; border-bottom: 1px solid #334155; color: #cbd5e1; }
+.chat-process-log-stream-head button { padding: 3px 7px; font-size: 11px; }
+.chat-process-log-streams pre { flex: 1; max-height: min(55vh, 560px); overflow: auto; margin: 0; padding: 10px; color: #d1d5db; white-space: pre; overflow-wrap: normal; word-break: normal; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.chat-process-log-stderr { color: #fecaca !important; }
+.chat-process-log-card footer { justify-content: flex-end; padding: 0 14px 14px; }
+@media (max-width: 700px) {
+    .chat-process-overlay {
+        top: 78px;
+        left: 6px;
+        width: min(240px, calc(100% - 12px));
+        max-height: min(28vh, 190px);
+    }
+    .chat-process-list { max-height: calc(min(28vh, 190px) - 25px); }
+    .chat-process-log-drawer { padding: 8px; }
+    .chat-process-log-card { max-height: 94vh; }
+    .chat-process-log-streams { grid-template-columns: 1fr; }
+    .chat-process-log-streams section { min-height: 150px; }
+}
+
+/* Shared Bash background treatment for chat cells and detail dialogs. */
+.tool-background-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    border: 1px solid #a5b4fc;
+    border-radius: 999px;
+    background: #e0e7ff;
+    color: #4338ca;
+    font: 700 10px/1.5 system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+:is(.chat-tool-call, .sa-tool-call, .conv-popup-tool):has(.tool-background-badge) {
+    border-left: 3px solid #6366f1;
+    background: linear-gradient(110deg, #eef2ff, #f0f9ff);
+}
+:is(.chat-tool-call, .sa-tool-call, .conv-popup-tool):has(.tool-background-badge):hover {
+    background: #e0e7ff;
+}
+:is(.chat-tool-call, .sa-tool-call, .conv-popup-tool).has-error:has(.tool-background-badge) {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+}
+.tool-bash-background-result {
+    border: 1px solid #c7d2fe;
+    border-left: 4px solid #6366f1;
+    border-radius: 10px;
+    padding: 14px;
+    background: linear-gradient(120deg, #eef2ff, #f0f9ff);
+    color: #1e293b;
+}
+.tool-bash-background-result.is-error { border-left-color: #dc2626; }
+.tool-bash-background-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.tool-bash-background-heading strong { font-size: 14px; }
+.tool-bash-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 14px 0; }
+.tool-bash-field { min-width: 0; }
+.tool-bash-field dt { color: #64748b; font-size: 11px; margin-bottom: 3px; }
+.tool-bash-field dd { margin: 0; font: 600 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+.tool-bash-background-note { margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; }
+@media (max-width: 700px) {
+    :is(.chat-tool-call, .sa-tool-call):has(.tool-background-badge) { flex-wrap: wrap; }
+    :is(.chat-tool-call, .sa-tool-call):has(.tool-background-badge) .tool-path { min-width: 0; flex-basis: 100%; }
+}
+
+/* Readable process-tool snapshots, shared by tool cells and detail dialogs. */
+.tool-process-result { color: #1e293b; min-width: 0; }
+.tool-process-result h3 { margin: 0 0 10px; font-size: 15px; }
+.tool-process-card { margin: 10px 0; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; min-width: 0; }
+.tool-process-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tool-process-status { padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #e2e8f0; color: #334155; }
+.tool-process-status.is-running { background: #dbeafe; color: #1d4ed8; }
+.tool-process-status.is-completed { background: #dcfce7; color: #166534; }
+.tool-process-status.is-failed, .tool-process-status.is-timed_out { background: #fee2e2; color: #991b1b; }
+.tool-process-status.is-killed { background: #fef3c7; color: #92400e; }
+.tool-process-command { padding: 9px; border-radius: 6px; background: #e2e8f0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }
+.tool-process-note { margin: 8px 0; color: #64748b; font-size: 12px; overflow-wrap: anywhere; }
+.tool-process-error { padding: 12px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; overflow-wrap: anywhere; }
+.tool-view-process-log { margin: 8px 0; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f8fafc; color: #334155; cursor: pointer; font: 12px/1.4 system-ui, sans-serif; }
+.tool-view-process-log:hover { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+.tool-process-output { margin-top: 10px; }
+.tool-process-output summary { cursor: pointer; font-weight: 600; }
+.tool-process-output pre { max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .tool-process-card { padding: 10px; } .tool-process-card .tool-bash-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="/_agent/">
+    <title>Agent Workspace</title>
+    <link rel="stylesheet" href="style.css?v=20261216-reasoning-overflow-1">
+    <link rel="stylesheet" href="/_shared/process-panel.css?v=20261029-checkbox-layout-1">
+    <link rel="stylesheet" href="katex.min.css">
+    <script src="katex.min.js"></script>
+    <script src="marked.min.js"></script>
+    <script src="/_shared/tool-format.js?v=20261216-git-process-1"></script>
+    <script src="/_shared/markdown.js"></script>
+</head>
+<body>
+    <div id="app">
+        <aside id="widget-library" class="widget-library" aria-label="Widget library">
+            <div class="widget-library-header">
+                <span class="widget-library-title">Widgets</span>
+                <button type="button" id="btn-library-refresh" class="btn-library-icon" title="Refresh">↻</button>
+                <button type="button" id="btn-library-toggle" class="btn-library-icon" title="Collapse">‹</button>
+            </div>
+            <input type="search" id="library-search" class="widget-library-search" placeholder="Search widgets…" autocomplete="off">
+            <div id="widget-library-list" class="widget-library-list">
+                <p class="hint">Loading…</p>
+            </div>
+        </aside>
+        <button type="button" id="btn-library-expand" class="btn-library-expand hidden" title="Show widget library">Widgets</button>
+        <main id="workspace">
+            <div id="workspace-empty">
+                <p>Workspace is empty.</p>
+                <p class="workspace-empty-hint">Pin a persistent widget from the Library, or ask the agent to place_widget. Embed pages with a Chat UI <code>webview</code> node — iframe frames are retired.</p>
+            </div>
+            <div id="workspace-frames"></div>
+        </main>
+
+        <aside id="chat-panel">
+            <div id="chat-resize-left"></div>
+            <div id="chat-resize-top"></div>
+            <div id="chat-resize-topleft"></div>
+            <header id="chat-header">
+                <span class="chat-title">Workspace Agent</span>
+                <div class="header-actions">
+                    <button id="btn-admin" title="Open Admin panel">Admin</button>
+                    <button id="btn-memory" title="Agent Memory">Memory</button>
+                    <button id="btn-rollback" title="Rollback">Rollback</button>
+                    <button id="btn-clear" title="Clear conversation">Clear</button>
+                    <button id="btn-collapse" title="Close panel">&times;</button>
+                </div>
+            </header>
+            <div id="chat-thread-bar" class="chat-thread-bar" aria-label="Chat threads">
+                <div id="chat-thread-tabs" class="chat-thread-tabs"></div>
+                <div class="chat-thread-actions">
+                    <button type="button" id="btn-chat-thread-closed" class="chat-thread-btn" title="Reopen or delete closed threads">Closed</button>
+                </div>
+            </div>
+            <div id="chat-messages"></div>
+            <div id="provider-bar">
+                <select id="provider-select" title="AI Provider"><option value="" disabled selected>Loading providers…</option></select>
+                <select id="model-select" title="Model" style="display:none"></select>
+                <span id="usage" class="chat-usage"></span>
+            </div>
+            <div id="chat-resume-bar" class="chat-resume-bar hidden" role="status">
+                <span class="chat-resume-hint">Conversation stopped mid-turn (e.g. after a tool result). Resume re-dispatches existing history.</span>
+                <span class="chat-resume-actions">
+                    <button type="button" id="btn-chat-resume" class="chat-resume-btn">▶ <span data-i18n="Resume">Resume</span></button>
+                </span>
+            </div>
+            <div id="chat-input-area">
+                <div id="upload-progress" class="hidden"></div>
+                <div id="chat-attach-col">
+                    <button type="button" id="btn-chat-attach" title="Attach image or document (pdf/docx/xlsx)" aria-label="Attach image or document"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+                    <input type="file" id="chat-image-input" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx" multiple hidden>
+                </div>
+                <div id="chat-compose">
+                    <div id="chat-image-previews" class="chat-image-previews hidden"></div>
+                    <textarea id="chat-input" placeholder="Manage sites, dispatch tasks… (paste or attach images)" rows="2"></textarea>
+                </div>
+                <button id="btn-send"><span class="send-label">Send</span><span class="send-key-hint"></span></button>
+            </div>
+        </aside>
+
+        <button id="btn-expand" title="Toggle Agent Chat">&#x1F4AC;</button>
+    </div>
+
+    <dialog id="dialog-bg">
+        <h3>Workspace Background</h3>
+        <div class="bg-options">
+            <label><input type="radio" name="bg-type" value="default" checked> Default</label>
+            <label><input type="radio" name="bg-type" value="color"> Color</label>
+            <label><input type="radio" name="bg-type" value="image"> Image</label>
+        </div>
+        <div id="bg-color-opts" class="bg-section hidden">
+            <label>Color <input type="color" id="bg-color-val" value="#f0f0f0"></label>
+            <label>Opacity <input type="range" id="bg-color-opacity" min="0" max="100" value="100"> <span id="bg-color-opacity-val">100%</span></label>
+        </div>
+        <div id="bg-image-opts" class="bg-section hidden">
+            <div id="bg-image-drop" class="bg-drop-zone">
+                <span>Drop image here or click to upload</span>
+                <input type="file" id="bg-image-file" accept="image/*" hidden>
+            </div>
+            <label>URL <input type="text" id="bg-image-url" placeholder="https://..."></label>
+            <label>Fill <select id="bg-image-fill">
+                <option value="cover">Cover</option>
+                <option value="contain">Contain</option>
+                <option value="repeat">Tile</option>
+                <option value="stretch">Stretch</option>
+            </select></label>
+            <label>Opacity <input type="range" id="bg-image-opacity" min="0" max="100" value="100"> <span id="bg-image-opacity-val">100%</span></label>
+        </div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-bg-cancel">Cancel</button>
+            <button type="button" id="btn-bg-apply">Apply</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-rollback">
+        <h3>Rollback</h3>
+        <select id="rollback-source-select"></select>
+        <div id="rollback-list" class="dialog-checklist"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-rollback-cancel">Cancel</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-closed-threads">
+        <h3>Closed Threads</h3>
+        <p class="hint">Reopen a fork tab, or permanently delete it (history is archived first).</p>
+        <div id="closed-threads-list" class="closed-threads-list"></div>
+        <div class="dialog-actions">
+            <button type="button" id="btn-closed-threads-close">Close</button>
+        </div>
+    </dialog>
+
+    <script src="/_common/i18n.js?v=20261202-preview-nav-1"></script>
+    <script src="/_shared/keybindings.js"></script>
+    <script src="/_shared/chat-engine.js"></script>
+    <script src="/_shared/chat-list.js"></script>
+    <script src="/_shared/memory-panel.js"></script>
+    <script src="/_shared/floating-panel.js"></script>
+    <script src="/_shared/process-panel.js?v=20261029-modal-top-layer-1"></script>
+    <script src="/_common/clear-confirm.js"></script>
+    <script src="/_common/confirm-modal.js"></script>
+    <script src="/_shared/connection.js?v=20261028-live-logs"></script>
+    <script src="/_shared/conversation-popup.js"></script>
+    <script src="app.js?v=20261206-cron-reopen-1"></script>
+</body>
+</html>

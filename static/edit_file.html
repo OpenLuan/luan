@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>edit_file 技术文档 · LUAN</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2332;
+    --panel2: #243044;
+    --border: #2d3a4f;
+    --text: #e7ecf3;
+    --muted: #9aa8bc;
+    --accent: #5b9fd4;
+    --ok: #3ecf8e;
+    --warn: #e6b84d;
+    --err: #f07178;
+    --code-bg: #0b1016;
+    --line: #3d4f6a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    font-size: 15px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  nav {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: auto;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px 40px;
+  }
+  nav .brand {
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    margin-bottom: 4px;
+  }
+  nav .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 18px;
+  }
+  nav a {
+    display: block;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    margin: 1px 0;
+  }
+  nav a:hover { background: var(--panel2); color: var(--text); }
+  nav a.sec { color: var(--accent); font-weight: 600; margin-top: 10px; }
+  main {
+    max-width: 920px;
+    padding: 28px 36px 80px;
+  }
+  h1 {
+    font-size: 1.75rem;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 2.2em 0 0.7em;
+    padding-bottom: 0.35em;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.05rem;
+    margin: 1.5em 0 0.5em;
+    color: #c5d4e8;
+  }
+  h4 { margin: 1.1em 0 0.4em; color: var(--muted); font-size: 0.95rem; }
+  p, li { color: #d5dde8; }
+  .lead { color: var(--muted); font-size: 1.02rem; margin-bottom: 1.4em; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 1.5em;
+  }
+  .tag {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .tag.ok { color: var(--ok); border-color: #2a6b4f; }
+  .tag.warn { color: var(--warn); border-color: #6b5a2a; }
+  code, pre {
+    font-family: "SF Mono", "Menlo", "Consolas", ui-monospace, monospace;
+    font-size: 12.5px;
+  }
+  code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: #cde4ff;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    line-height: 1.45;
+    color: #c8d6e8;
+  }
+  pre .c { color: #6b7c93; }
+  pre .k { color: #7ec8e3; }
+  pre .s { color: #98c379; }
+  pre .e { color: var(--err); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    margin: 0.8em 0 1.2em;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--panel);
+    color: #b8c7db;
+    font-weight: 600;
+  }
+  tr:nth-child(even) td { background: rgba(26, 35, 50, 0.45); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 1em 0;
+  }
+  .card.ok { border-color: #2a6b4f; }
+  .card.warn { border-color: #6b5a2a; }
+  .card.err { border-color: #6b2a35; }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: relative; height: auto; }
+    .grid2 { grid-template-columns: 1fr; }
+    main { padding: 20px 16px 60px; }
+  }
+  .flow {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre;
+    overflow-x: auto;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    color: #a8c0d8;
+  }
+  .mermaid-like .box {
+    display: inline-block;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin: 4px 0;
+  }
+  ul.compact li { margin: 0.25em 0; }
+  .muted { color: var(--muted); }
+  footer {
+    margin-top: 3em;
+    padding-top: 1em;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .toc-note { font-size: 11px; color: #6b7c93; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">edit_file</div>
+  <div class="sub">LUAN agent tool · 技术说明</div>
+  <div class="toc-note">源码：luan/agent_tools.lua</div>
+  <a class="sec" href="#overview">1. 概述</a>
+  <a href="#params">参数</a>
+  <a href="#principles">设计原则</a>
+  <a class="sec" href="#lifecycle">2. 全生命周期</a>
+  <a href="#phase-a">A. 落库前</a>
+  <a href="#phase-b">B. 执行</a>
+  <a href="#phase-c">C. 写回后</a>
+  <a class="sec" href="#match">3. 匹配流水线</a>
+  <a href="#edge-trim">Edge-trim</a>
+  <a href="#strict">Strict after trim</a>
+  <a href="#partial">Partial window</a>
+  <a href="#relocate">Relocate</a>
+  <a href="#sparse">Sparse delta</a>
+  <a class="sec" href="#writeback">4. 写回与 EOL</a>
+  <a class="sec" href="#batch">5. 同 path 批处理</a>
+  <a class="sec" href="#history">6. History / UI</a>
+  <a class="sec" href="#errors">7. 错误话术</a>
+  <a class="sec" href="#success">8. 成功字段</a>
+  <a class="sec" href="#helpers">9. 关键函数</a>
+  <a class="sec" href="#examples">10. 示例</a>
+  <a class="sec" href="#limits">11. 限制与建议</a>
+</nav>
+
+<main>
+  <h1>edit_file 技术文档</h1>
+  <p class="lead">
+    LUAN Agent 的按行文件编辑工具：以 <code>old_content</code> 为匹配锚点，
+    <code>from_line</code>/<code>to_line</code> 为优先窗口，在匹配成功后用 <code>new_content</code>
+    替换对应行。支持 edge-trim、部分窗口、按 #old 限半径的 relocate、sparse-delta，以及
+    CRLF/LF 写回保持。
+  </p>
+</p>
+  <div class="card ok">
+    <strong>架构（Plan）</strong>：核心在 <code>luan/edit_file_plan.lua</code> —
+    <code>EditRequest → EditPlan → apply</code>。
+    <code>agent_tools</code> 只做 path/stale/IO 编排；成功 payload 含
+    <code>strategy</code> 与紧凑 <code>diff</code>。
+  </div>
+
+  <div class="meta">
+    <span class="tag">源码 agent_tools.lua</span>
+    <span class="tag ok">匹配可宽松</span>
+    <span class="tag ok">写回跟文件 EOL</span>
+    <span class="tag warn">无 span==#old 硬门</span>
+    <span class="tag">1-based inclusive</span>
+  </div>
+
+  <!-- ========== 1 ========== -->
+  <h2 id="overview">1. 概述</h2>
+  <p>
+    <code>edit_file</code> 不是简单的「按行号切片替换」。模型经常给出过宽窗口、偏移的行号、
+    或带未改上下文的 old/new。运行时会：
+  </p>
+  <ul class="compact">
+    <li>用 <strong>内容</strong> 定位真实编辑块（必要时 relocate / sparse）；</li>
+    <li>削掉 old/new 两端相同行（edge-trim），缩小有效窗口（仅执行路径，不改 history 里的 tool 参数）；</li>
+    <li>匹配时忽略行首尾空白与行尾 <code>\r</code>；</li>
+    <li>写回时<strong>未改行保留文件原字节</strong>，替换行归一到<strong>文件 EOL</strong>；</li>
+    <li>成功结果带 <code>diff</code>（+ 实际 from/to / strategy）；<strong>不</strong>回写 assistant tool_calls 参数（避免行号改写导致模型循环）。</li>
+  </ul>
+
+  <h3 id="params">1.1 参数</h3>
+  <table>
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>path</code></td><td>string</td><td>相对站点工作区路径（经 resolve_tool_path）</td></tr>
+      <tr><td><code>from_line</code></td><td>number</td><td>1-based，优先窗口起点</td></tr>
+      <tr><td><code>to_line</code></td><td>number</td><td>1-based inclusive，优先窗口终点</td></tr>
+      <tr><td><code>old_content</code></td><td>string?</td><td>匹配锚点；提供时默认必须覆盖完整 from_line..to_line 范围</td></tr>
+      <tr><td><code>new_content</code></td><td>string</td><td>替换内容（按行）；可为空表示删除该窗口行</td></tr>
+      <tr><td><code>allow_range_anchor</code></td><td>boolean?</td><td>默认 false；显式允许短 old_content 锚定更宽范围，并启用 partial/relocate/sparse 匹配</td></tr>
+    </tbody>
+  </table>
+  <div class="card">
+    <strong>span 与 #old</strong>：默认要求 <code>to − from + 1 == old 行数</code>。范围不一致时直接拒绝，避免短锚点误替换大段数据；确需宽范围锚定时必须显式传入 <code>allow_range_anchor=true</code>。
+  </div>
+
+  <h3 id="principles">1.2 设计原则</h3>
+  <div class="grid2">
+    <div class="card ok">
+      <strong>匹配：可以宽松</strong>
+      <ul class="compact">
+        <li>按行比较（非整文件 substring）</li>
+        <li>行首尾空白 trim</li>
+        <li>行尾 <code>\r</code> 丢弃后再比（CRLF vs LF）</li>
+        <li>不支持「行内半截」当整行匹配</li>
+      </ul>
+    </div>
+    <div class="card ok">
+      <strong>写回：跟文件走</strong>
+      <ul class="compact">
+        <li>窗口外行 = 文件原字节</li>
+        <li>替换行归一到文件 CRLF 或 LF</li>
+        <li>不按匹配时的 trim 改写空白</li>
+        <li>new 的文本内容以调用方为准</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ========== 2 ========== -->
+  <h2 id="lifecycle">2. 全生命周期</h2>
+  <div class="flow">┌─────────────────────────────────────────────────────────────┐
+│  Model tool_calls (可能含多个 edit_file)                      │
+└───────────────────────────┬─────────────────────────────────┘
+                            ▼
+┌─ A. 落库前 (order_tool_calls) ──────────────────────────────┐
+│  1. 同 path 一律 bottom-up (high→low from_line) — 只重排     │
+│  2. 不修改 arguments 内容（无 contract / 无参数压缩）         │
+│  3. persist assistant.tool_calls + emit tool_call UI         │
+└───────────────────────────┬─────────────────────────────────┘
+                            ▼
+┌─ B. 逐个 execute_tool("edit_file") ─────────────────────────┐
+│  path / range / stale / from..to 校验                         │
+│  读文件 → 检测 file_crlf → 拆行                              │
+│  有 old_content → 匹配流水线 (见 §3)                         │
+│  组装 result 行 → normalize 替换行 EOL → 写盘                │
+│  成功 payload：diff + 实际 from/to / strategy（无 rewritten） │
+└───────────────────────────┬─────────────────────────────────┘
+                            ▼
+┌─ C. flush_tool_result_batch ────────────────────────────────┐
+│  annotate 同 path 批结果                                     │
+│  不回写 assistant tool_calls                                 │
+│  append tool 结果消息                                        │
+└─────────────────────────────────────────────────────────────┘</div>
+
+  <h3 id="phase-a">A. 落库前（无文件 I/O）</h3>
+  <ol>
+    <li><code>order_tool_calls(tool_calls)</code>：同 path 的 edit 按 from_line 高→低重排（见 §5）。</li>
+    <li><strong>不</strong> edge-trim / 不改写 arguments（模型参数原样落库）。</li>
+    <li>调用方把 ordered tool_calls 写入 history 并 SSE 展示。</li>
+  </ol>
+
+  <h3 id="phase-b">B. 执行（有文件 I/O）</h3>
+  <ol>
+    <li>解析 path；文件必须存在（目录 → <code>path is a directory</code>）。</li>
+    <li>校验 <code>from ≥ 1</code>、<code>from ≤ to</code>。</li>
+    <li><strong>stale</strong>：若上次同 path 编辑改过行数，且本次 <strong>无</strong> old_content、from 落在失效区 → 报错（提示 bottom-up / re-read）。</li>
+    <li>读二进制全文；<code>file_crlf = content:find("\r\n")</code>；按 <code>\n</code> 拆行（CRLF 行体可带尾 <code>\r</code>）。</li>
+    <li><code>to</code> 可 clamp 到 EOF；from 超 EOF 时仅在有 old 时允许后续 relocate。</li>
+    <li>有 <code>old_content</code> → §3 匹配流水线；无则直接按 from..to 替换（仅行号）。</li>
+    <li>写回 §4；标记 stale（若替换行数 ≠ 原窗口行数）；<code>notify_file_change</code>。</li>
+    <li>成功 JSON 含 <code>diff</code> / strategy / 实际行号；不附带 <code>rewritten_call</code>。</li>
+  </ol>
+
+  <h3 id="phase-c">C. 执行后 flush</h3>
+  <ol>
+    <li><code>annotate_edit_file_batch_results</code>（同 path 批注）。</li>
+    <li><strong>不</strong>用结果覆盖 assistant 的 tool_call arguments（避免行号漂移进下一轮上下文）。</li>
+    <li>按调用序 append 各 tool 结果。</li>
+  </ol>
+
+  <!-- ========== 3 ========== -->
+  <h2 id="match">3. 匹配流水线（有 old_content）</h2>
+  <div class="flow">split old/new 为行数组
+        │
+        ▼
+[0] old 行数 == requested span ?（除非 allow_range_anchor=true）
+        │ 否 → 拒绝，提示显式开启 allow_range_anchor
+        ▼
+[1] trim_edit_unchanged_edges(from,to,exp,new)
+        │
+        ├─ noop (old≡new, 精确相等，仅去行尾 CR) ──► 成功返回，不写盘
+        │
+        ▼
+取 actual = file[from..to]
+        │
+        ▼
+edit_blocks_ws_equal(actual, exp) ?
+        │
+   yes ─┴─► 使用 trimmed new，进入写回
+        │
+        no
+        │
+        ▼
+刚做过 edge-trim? (strict_line_match)
+        │
+   yes ─┴─► mismatch (strict_after_trim)  禁止 relocate/sparse
+        │
+        no
+        │
+        ▼
+[1] 范围内唯一整行子块 (partial-window)
+        │  唯一 → range_replacement = 前缀保留 + new + 后缀保留
+        │  多个 → not unique within range
+        │  零个 ↓
+[2] 半径带内唯一块 relocate（#old 分级；≥5 行才全文件）
+        │  1 命中 → 改 from/to
+        │  多命中 → 优先与原 from..to 重叠的唯一命中
+        │  仍歧义 → not unique
+        │  零个 ↓
+[3] sparse-delta (#old==#new，只比变更行)
+        │  成功 → range_replacement 混用文件上下文 + new 变更行
+        │  多窗口 → sparse not unique
+        │  失败 ↓
+[4] edit_old_content_mismatch_error</div>
+
+  <h3 id="edge-trim">3.1 Edge-trim</h3>
+  <p><code>trim_edit_unchanged_edges</code>：从 old/new <strong>两端</strong>削掉<strong>精确相等</strong>的相同行（仅去行尾 <code>\r</code>，保留缩进）；<strong>不削中间</strong>。文件锚点仍用 ws-equal；仅改缩进的 old→new 会写盘。</p>
+  <table>
+    <thead><tr><th>情况</th><th>行为</th></tr></thead>
+    <tbody>
+      <tr><td>prefix 吃光 old 且 old/new 精确全同</td><td><code>noop</code>，不写盘</td></tr>
+      <tr><td>仅缩进不同（ws-equal 但字节不同）</td><td><strong>不</strong> noop；进入匹配并写 new</td></tr>
+      <tr><td>削完后 rem_old=0 且 rem_new&gt;0（纯插入）</td><td><strong>不 trim</strong>（inclusive from..to 无法表达零宽插入）</td></tr>
+      <tr><td><code>span == #old</code></td><td>from/to 同步内缩 <code>prefix/suffix</code></td></tr>
+      <tr><td><code>span ≠ #old</code></td><td><strong>不 trim</strong>（削后无法锚回 from..to；完整 old 仍可走 partial/relocate/sparse）</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">落库前 contract 与执行路径使用同一套 trim 逻辑；执行仍会再 trim 一次。</p>
+
+  <h3 id="strict">3.2 Strict after trim</h3>
+  <p>
+    若本轮 edge-trim 实际收缩了窗口（<code>meta.trimmed</code>，仅发生在 <code>span == #old</code>），且收缩后的
+    from..to 仍落在文件内，则要求<strong>仅在新的 from..to 上</strong>整块匹配。失败时带 <code>strict_after_trim: true</code>，
+    <strong>不</strong>再走 partial / relocate / sparse，避免短 old 在已改文件上误匹配造成静默污染。
+    from 已越过 EOF（行号过期）时跳过 strict，交给 EOF-clamp 的 relocate 带状搜索。
+    同 path 多 edit 依赖批处理 bottom-up 保证行号仍有效。
+  </p>
+
+  <h3 id="partial">3.3 Partial window</h3>
+  <p>
+    当 <code>#exp ≤ #actual</code> 时，在 <code>actual_lines</code> 内滑窗找与 exp
+    <strong>整行块</strong>唯一相等的位置。唯一则：保留窗口内未匹配的前后行，只替换命中子块为
+    <code>nc_lines</code>（再进入写回归一）。用于「宽 from..to + 较短 old」而不再硬拒。
+  </p>
+
+  <h3 id="relocate">3.4 Relocate</h3>
+  <p>
+    在<strong>按 <code>#old</code> 分级的搜索半径</strong>内滑窗找 exp 整行块（见
+    <code>relocate_search_radius</code> / <code>content_search_si_bounds</code>）：
+  </p>
+  <table>
+    <thead><tr><th>#old 行</th><th>半径 R</th><th>搜索带</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>50</td><td><code>[from−R, to+R]</code>（from/to 超 EOF 时先夹到文件内）</td></tr>
+      <tr><td>2</td><td>100</td><td>同上</td></tr>
+      <tr><td>3–4</td><td>200</td><td>同上</td></tr>
+      <tr><td>≥5</td><td>全文件</td><td>上下文足够，信任全文唯一</td></tr>
+    </tbody>
+  </table>
+  <p>
+    带内 1 个命中 → 把 from/to 迁过去；多个命中时优先与调用方 from..to 有重叠的唯一窗口；
+    否则报 not unique。失败 mismatch 可带 <code>search_radius</code> / <code>search_note</code>。
+  </p>
+
+  <h3 id="sparse">3.5 Sparse delta</h3>
+  <p>
+    条件：<code>#old == #new</code> 且至少有一行不同。只要求「变更行」在目标窗口与 old 对齐；
+    未变更行保留<strong>文件实际内容</strong>（上下文可漂移）。优先信任
+    <code>to−from+1 == n</code> 且该窗口 delta 命中；否则在<strong>与 relocate 相同的半径带</strong>内搜，
+    多命中时再按与 from..to 重叠消歧。
+  </p>
+
+  <h3>3.6 比较语义</h3>
+  <table>
+    <thead><tr><th>函数</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>split_edit_lines</code></td><td>仅按 <code>\n</code> 拆；去掉末尾一个 <code>\n</code>；CRLF 行保留尾 <code>\r</code></td></tr>
+      <tr><td><code>trim_edit_line_ws</code></td><td>去尾 <code>\r</code> + 首尾 <code>%s</code>（仅文件锚点匹配）</td></tr>
+      <tr><td><code>edit_lines_ws_equal</code> / <code>edit_blocks_ws_equal</code></td><td>file↔old 宽松匹配</td></tr>
+      <tr><td><code>edit_lines_exact_equal</code></td><td>old↔new（edge-trim / sparse 变更行 / noop）；仅去尾 <code>\r</code>，保留缩进</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ========== 4 ========== -->
+  <h2 id="writeback">4. 写回与 EOL</h2>
+  <ol>
+    <li>确定 <code>new_lines</code> 来源（优先级）：
+      <code>range_replacement_lines</code> → <code>trimmed_new_lines</code> → 拆 <code>args.new_content</code>。
+    </li>
+    <li><code>normalize_edit_write_lines(new_lines, file_crlf)</code>：
+      每行去掉尾 <code>\r</code>；若文件为 CRLF 再补 <code>\r</code>。不改行内空白。
+    </li>
+    <li>拼接：
+      <pre>result = lines[1..from-1]  -- 文件原样
+       .. new_lines             -- 已按 EOL 归一
+       .. lines[to+1..n]        -- 文件原样
+content = table.concat(result, "\n")
+if trailing_newline then content ..= "\n"</pre>
+      行尾带 <code>\r</code> 时与 <code>\n</code> 连接即还原 CRLF。
+    </li>
+    <li><code>wb</code> 写回；若 <code>#new_lines ≠ to−from+1</code> 记 stale mark。</li>
+  </ol>
+  <div class="card warn">
+    <strong>不支持</strong>纯 <code>\r</code> 换行（无 <code>\n</code>）文件——拆行只会得到单行。
+    混合 EOL 时以「是否出现 <code>\r\n</code>」判定整文件风格。
+  </div>
+
+  <!-- ========== 5 ========== -->
+  <h2 id="batch">5. 同 path 批处理排序</h2>
+  <p><code>order_tool_calls</code> 在 contract 之后：</p>
+  <ul class="compact">
+    <li>同 path 多个 <code>edit_file</code>：<strong>一律</strong>按 <code>from_line</code> 高→低（bottom-up）；同 from 则 to 高优先，再按模型原序稳定排序。</li>
+    <li>不再按「是否改行数 / zero-delta」分支，逻辑统一。</li>
+    <li>其它工具槽位不变，只在同 path edit 占用的位置上置换。</li>
+    <li>结果数组即执行序；应以此持久化/展示 FC。</li>
+  </ul>
+  <p class="muted">调用建议：模型仍可自行高→低；运行时会统一重排。</p>
+
+  <!-- ========== 6 ========== -->
+  <h2 id="history">6. History / UI（不回写参数）</h2>
+  <table>
+    <thead><tr><th>时机</th><th>机制</th><th>效果</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>落库前</td>
+        <td><code>order_tool_calls</code> 仅同 path 重排</td>
+        <td>arguments <strong>原样</strong>落库；FC 气泡显示模型原始 from/to/old/new</td>
+      </tr>
+      <tr>
+        <td>执行后</td>
+        <td>成功 JSON：<code>diff</code> / strategy / 实际 from/to / note</td>
+        <td>UI 点开详情按 <code>diff.hunks</code> 画源文件式高亮；不改 assistant 参数</td>
+      </tr>
+      <tr>
+        <td>flush</td>
+        <td>annotate + append tool 结果</td>
+        <td><strong>不再</strong>回写 assistant 参数（无 <code>rewritten_call</code>）</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    曾用 contract + rewritten_call 把 relocate 后的行号写回 history，下一轮模型上下文里的
+    call 参数与它记忆的「请求」不一致，容易反复改写。现以 result.<code>diff</code> 为唯一展示真相。
+  </p>
+
+  <!-- ========== 7 ========== -->
+  <h2 id="errors">7. 错误话术</h2>
+  <h3>7.1 路径 / 参数 / IO</h3>
+  <table>
+    <thead><tr><th>场景</th><th>error 文本（要点）</th></tr></thead>
+    <tbody>
+      <tr><td>path 非法</td><td>resolve 失败信息</td></tr>
+      <tr><td>文件不存在</td><td><code>file not found</code></td></tr>
+      <tr><td>path 是目录</td><td><code>path is a directory</code></td></tr>
+      <tr><td>读失败</td><td><code>cannot read file</code></td></tr>
+      <tr><td>from &lt; 1</td><td><code>invalid from_line: must be &gt;= 1</code></td></tr>
+      <tr><td>from &gt; to</td><td><code>invalid range: from_line must be &lt;= to_line</code></td></tr>
+      <tr><td>无 old 且 from 超 EOF</td><td><code>from_line N out of range (file has M lines)</code></td></tr>
+      <tr><td>有 old 仍无法落位</td><td><code>... out of range ...; content search could not relocate the edit</code></td></tr>
+      <tr><td>写失败</td><td><code>cannot write file</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.2 Stale 行号（无 old_content）</h3>
+  <pre class="e">line numbers after line N are stale due to a previous edit that changed line count.
+Use read_file to get current line numbers, then retry.
+TIP: edit from highest line numbers to lowest to avoid this.</pre>
+  <p>字段：<code>stale_after</code></p>
+
+  <h3>7.3 内容不匹配（主路径）</h3>
+  <p>统一 <code>edit_old_content_mismatch_error</code>（不解释 edge-trim/sparse 原理）：</p>
+  <pre>old_content does not match the file at lines F-T [(first mismatch at line D)].
+Re-read the file (read_file) and retry with the current contents.</pre>
+  <p>字段：<code>expected_lines</code>, <code>actual_lines</code>, <code>diff_at</code>,
+  <code>old_content_mismatch</code>。其中明确区分局部的
+  <code>expected_old_content</code>（期望的 old_content）与
+  <code>current_file_content</code>（当前文件内容），并附带嵌套 <code>diff</code>；
+  不再回显完整文件内容。strict 失败时另加 <code>strict_after_trim: true</code>。</p>
+
+  <h3>7.4 歧义 / 不唯一</h3>
+  <table>
+    <thead><tr><th>场景</th><th>话术要点</th></tr></thead>
+    <tbody>
+      <tr><td>范围内多段 whole-line</td><td><code>old_content is not unique within lines F-T: found N whole-line matches...</code></td></tr>
+      <tr><td>全文件多命中且范围内多个</td><td><code>... found N exact matches in that range...</code></td></tr>
+      <tr><td>全文件多命中、范围无重叠</td><td><code>... found N matches ... (none overlapping lines F-T)...</code></td></tr>
+      <tr><td>sparse 多窗口</td><td><code>sparse delta match is not unique: found N windows...</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.5 已移除</h3>
+  <ul class="compact">
+    <li>~~span vs #old 硬错误 / <code>range_span</code>~~</li>
+    <li>~~off-by-one 自动 <code>range_to_adjusted</code>~~</li>
+    <li>~~冗长「edge-trim / sparse 原理」mismatch 文案~~</li>
+  </ul>
+
+  <!-- ========== 8 ========== -->
+  <h2 id="success">8. 成功 payload 字段</h2>
+  <table>
+    <thead><tr><th>字段</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>ok</code></td><td>true（经 ok() 包装）</td></tr>
+      <tr><td><code>path</code></td><td>路径</td></tr>
+      <tr><td><code>from_line</code> / <code>to_line</code></td><td>实际写入起止（to 为写后末行；删除时保留原 to）</td></tr>
+      <tr><td><code>strategy</code></td><td><code>exact</code> / <code>relocate</code> / <code>partial</code> / <code>sparse</code> / <code>noop</code> / …</td></tr>
+      <tr><td><code>request_from_line</code> / <code>request_to_line</code></td><td>relocate（及 range 变化的 sparse）时：调用方原始行号</td></tr>
+      <tr><td><code>note</code></td><td>relocate/sparse 调整说明，便于模型理解</td></tr>
+      <tr><td><code>search_radius</code></td><td>内容搜索半径（有限半径时）；全文件为省略</td></tr>
+      <tr><td><code>total_lines</code></td><td>写后总行数</td></tr>
+      <tr><td><code>noop</code></td><td>old≡new，未改文件</td></tr>
+      <tr><td><code>trimmed</code> / <code>trim_prefix</code> / <code>trim_suffix</code></td><td>edge-trim 元数据（result 侧）</td></tr>
+      <tr><td><code>sparse_delta</code> / <code>delta_lines</code></td><td>走了 sparse；变更行数</td></tr>
+      <tr><td><code>deleted</code></td><td>替换行数为 0</td></tr>
+      <tr><td><code>diff</code></td><td>plan 实际 before/after hunks；UI 源文件高亮</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ========== 9 ========== -->
+  <h2 id="helpers">9. 关键函数索引</h2>
+  <table>
+    <thead><tr><th>符号</th><th>阶段</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td><code>split_edit_lines</code></td><td>通用</td><td>文本 → 行数组</td></tr>
+      <tr><td><code>content_uses_crlf</code></td><td>读文件</td><td>检测 <code>\r\n</code></td></tr>
+      <tr><td><code>normalize_edit_write_lines</code></td><td>写回</td><td>替换行 EOL 归一</td></tr>
+      <tr><td><code>trim_edit_line_ws</code> / <code>edit_blocks_ws_equal</code></td><td>匹配</td><td>宽松行/块比较</td></tr>
+      <tr><td><code>trim_edit_unchanged_edges</code></td><td>execute plan</td><td>两端相同行修剪（不写 history args）</td></tr>
+      <tr><td><code>try_sparse_delta_edit</code></td><td>execute</td><td>稀疏变更匹配</td></tr>
+      <tr><td><code>resolve_against_file</code> / <code>success_payload</code></td><td>execute</td><td>匹配 + 成功 JSON（含 diff）</td></tr>
+      <tr><td><code>order_tool_calls</code></td><td>落库前</td><td>同 path bottom-up 重排 only</td></tr>
+      <tr><td><code>flush_tool_result_batch</code></td><td>flush</td><td>批注 + 发结果（不 rewrite）</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ========== 10 ========== -->
+  <h2 id="examples">10. 典型场景</h2>
+  <h3>精确命中</h3>
+  <pre>文件:  a\nb\nc
+调用:  from=2 to=2 old="b" new="B"
+结果:  a\nB\nc</pre>
+
+  <h3>行号漂移 + 唯一内容 relocate</h3>
+  <pre>文件:  alpha\nbeta\ngamma
+调用:  from=2 to=2 old="gamma" new="GAMMA"   <span class="c">// 行号指错</span>
+结果:  定位到第 3 行 → alpha\nbeta\nGAMMA</pre>
+
+  <h3>Edge-trim 后严格匹配</h3>
+  <pre>old/new 两端相同 head/tail，中间改 body
+→ 收缩到 body 行再比文件；失败则 strict_after_trim，不 relocate</pre>
+
+  <h3>宽窗口 + 短 old（partial）</h3>
+  <pre>from=1 to=4, old="x\ny", 文件 x y z w
+→ 窗口内唯一子块替换前两行，z w 保留</pre>
+
+  <h3>CRLF 文件 + LF 参数</h3>
+  <pre>文件字节: keep\r\ntarget\r\ntail\r\n
+old/new:  LF 文本
+匹配:     去行尾 \r 后相等
+写回:     仍为 CRLF（normalize + 未改行原样）</pre>
+
+  <h3>noop</h3>
+  <pre>old 与 new 精确全同（仅去行尾 CR）→ ok + noop，不写盘；history 仍保留 old/new 原文
+仅缩进不同 → 非 noop，写 new（文件锚点仍可用 ws-equal 命中）</pre>
+
+  <!-- ========== 11 ========== -->
+  <h2 id="limits">11. 限制与调用建议</h2>
+  <div class="grid2">
+    <div class="card err">
+      <strong>限制</strong>
+      <ul class="compact">
+        <li>拆行只认 <code>\n</code>（含 CRLF）；纯 CR 不支持</li>
+        <li>禁止行内半截 / 截断前缀当 old</li>
+        <li>不唯一 old 必须加上下文或缩范围</li>
+        <li>edge-trim 后失败不做 relocate（防污染）</li>
+        <li>无 old 时行号过期会 stale 拦截</li>
+      </ul>
+    </div>
+    <div class="card ok">
+      <strong>建议</strong>
+      <ul class="compact">
+        <li>old 来自完整 <code>read_file</code>（勿用截断输出）</li>
+        <li>同文件多改：高行号 → 低行号</li>
+        <li>失败先 re-read 再试</li>
+        <li>宁可小窗口 + 准 old，或宽窗口但保证 old 块唯一</li>
+        <li>需要删行：new 置空字符串（对应行删除）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>测试入口</h3>
+  <p>
+    回归：<code>luan/tests/test_agent_tools.sh</code>（含 relocate、trim、strict、sparse、偏斜 span、CRLF 写回等）。
+    需在已部署含本逻辑的 service 上跑（源码在 <code>luan/</code>，经 build 同步到 service）。
+  </p>
+
+  <footer>
+    文档生成自当前 luan/agent_tools.lua 实现行为 · 公开路径 static/edit_file.html（站点 /{slug}/edit_file.html）<br />
+    关键：站点 chat / workspace agent 的 order_tool_calls → execute → flush 管线（结果侧 diff，不回写 history）
+  </footer>
+</main>
+</div>
+</body>
+</html>

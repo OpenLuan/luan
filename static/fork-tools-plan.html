@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fork 协作 tools 计划（方案 B）</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7ecf3;
+      --muted: #9aa8bc;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --code-bg: #0b1220;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 15px;
+    }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    h1 { font-size: 1.65rem; margin: 0 0 8px; letter-spacing: -0.02em; }
+    h2 {
+      font-size: 1.2rem;
+      margin: 2rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      color: #f1f5f9;
+    }
+    h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; color: #cbd5e1; }
+    p, li { color: var(--text); }
+    .muted, .meta { color: var(--muted); }
+    .meta { font-size: 0.9rem; margin-bottom: 1.5rem; }
+    a { color: #60a5fa; }
+    code, kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1em 0.35em;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    pre code { border: 0; background: transparent; padding: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0 1rem;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--panel); color: #cbd5e1; font-weight: 600; }
+    tr:nth-child(even) td { background: rgba(26, 35, 50, 0.45); }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+    .badge-b { background: #1e3a5f; color: #93c5fd; }
+    .badge-decided { background: #14532d; color: #86efac; }
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--panel);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 1rem 0;
+    }
+    .callout.warn { border-left-color: var(--warn); }
+    .callout.ok { border-left-color: var(--ok); }
+    .callout.err { border-left-color: var(--err); }
+    ul, ol { padding-left: 1.35rem; }
+    li + li { margin-top: 0.25rem; }
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .toc {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 1rem 0 1.5rem;
+    }
+    .toc ol { margin: 0.4rem 0 0; }
+    .step-list { counter-reset: step; list-style: none; padding-left: 0; }
+    .step-list li {
+      counter-increment: step;
+      position: relative;
+      padding: 10px 12px 10px 44px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: var(--panel);
+    }
+    .step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 12px;
+      top: 10px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e3a5f;
+      color: #93c5fd;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 24px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Fork 协作 tools 计划 <span class="badge badge-b">方案 B</span></h1>
+  <p class="meta">
+    状态：<strong class="badge badge-decided">已拍板</strong>
+    · 范围：仅 <code>thread_id == "main"</code> 的 site agent
+    · 文档路径：<code>static/fork-tools-plan.html</code>
+    · 站点访问：<code>/{slug}/fork-tools-plan.html</code>
+  </p>
+
+  <nav class="toc" aria-label="目录">
+    <strong>目录</strong>
+    <ol>
+      <li><a href="#decisions">已拍板决策</a></li>
+      <li><a href="#tools">工具集</a></li>
+      <li><a href="#cut">History 截断（tool 建 fork）</a></li>
+      <li><a href="#lifecycle">生命周期：用完必删</a></li>
+      <li><a href="#dispatch">派活与结果</a></li>
+      <li><a href="#gating">门控与注入</a></li>
+      <li><a href="#files">改动文件</a></li>
+      <li><a href="#order">实现顺序</a></li>
+      <li><a href="#risks">风险与边界</a></li>
+      <li><a href="#context">背景与现状</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="decisions">1. 已拍板决策</h2>
+  <table>
+    <thead>
+      <tr><th>点</th><th>结论</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>创建</td><td><strong>tool 可建 fork</strong>（方案 B）</td></tr>
+      <tr><td>生命周期</td><td><strong>tool 建的 fork 用完必须删除</strong></td></tr>
+      <tr><td>历史</td><td><strong>可选</strong> <code>keep_history</code>：true 时按截断算法拷贝；false 时空 fork</td></tr>
+      <tr><td>派活</td><td>可对已有 fork 派活；也可在同一次 <code>fork_dispatch</code> 里 create + dispatch</td></tr>
+      <tr><td>并发</td><td>受 <code>MAX_RUNNING_THREADS_PER_SLUG = 3</code> 限制</td></tr>
+      <tr><td>结果</td><td>最后一轮 turn 的<strong>最终 done 正文</strong></td></tr>
+      <tr><td>门控</td><td>仅 <code>thread_id == "main"</code>（DEFAULT_THREAD_ID）</td></tr>
+      <tr><td>引导</td><td>system prompt <strong>主动介绍</strong> 这组工具（仅 main）</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="tools">2. 工具集（仅 main 可见 / 可用）</h2>
+  <table>
+    <thead>
+      <tr><th>工具</th><th>作用</th><th>关键参数</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>fork_list</code></td>
+        <td>列本站 fork（含 running / ephemeral 标记）</td>
+        <td><code>include_hidden?</code></td>
+      </tr>
+      <tr>
+        <td><code>fork_create</code></td>
+        <td>显式建 fork（不自动跑）</td>
+        <td><code>title?</code>, <code>keep_history?</code>（默认 <code>false</code>）</td>
+      </tr>
+      <tr>
+        <td><code>fork_dispatch</code></td>
+        <td>对已有 fork 派活；无 <code>thread_id</code> 时 = create + dispatch</td>
+        <td><code>thread_id?</code>, <code>prompt</code>（必填）, <code>title?</code>, <code>keep_history?</code></td>
+      </tr>
+      <tr>
+        <td><code>fork_result</code></td>
+        <td>读最后一轮最终 done 正文</td>
+        <td><code>thread_id</code></td>
+      </tr>
+      <tr>
+        <td><code>fork_delete</code></td>
+        <td>删除 fork（tool 建的用完必调）</td>
+        <td><code>thread_id</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout ok">
+    <strong>设计说明</strong>
+    <ul>
+      <li>拆 <code>fork_create</code> / <code>fork_dispatch</code> / <code>fork_delete</code>，避免「派活」和「生命周期」绑死。</li>
+      <li><code>fork_dispatch</code> 无 <code>thread_id</code> 时仍允许「一键 create+dispatch」，方便模型。</li>
+      <li><strong>ephemeral 标记</strong>：tool 建的 fork 一律 <code>ephemeral=1</code>，与用户 UI Fork 区分；system prompt 要求 main <strong>用完 <code>fork_delete</code></strong>。</li>
+      <li><code>fork_delete</code> 对用户 UI 建的 fork 也可删（与现有 <code>delete_thread</code> 一致），但 prompt 强调 ephemeral 必须删。</li>
+    </ul>
+  </div>
+
+  <h2 id="cut">3. 核心：tool 建 fork 时的 history 截断</h2>
+
+  <h3>3.1 问题（已确认）</h3>
+  <p>主循环时序（<code>handle/api.lua</code>）：</p>
+  <ol>
+    <li>先 <strong>persist</strong> 本轮 <code>assistant + tool_calls</code>（拿到 <code>history_msg.id</code>）</li>
+    <li>再执行 tools（含 <code>fork_create</code> / <code>fork_dispatch</code>）</li>
+    <li>最后 <code>flush_tool_result_batch</code> 写入 tool results</li>
+  </ol>
+  <div class="callout warn">
+    若 fork 用默认 <code>tip = last_id(main)</code>，会把<strong>本轮悬空的 assistant(tool_calls)</strong> 拷进 fork
+    （缺匹配 tool result）→ 脏上下文；<code>repair_interrupted_tool_calls</code> 会补 interrupted 占位，功能不崩但语义脏，且泄漏 main 调度动作。
+  </div>
+
+  <h3>3.2 截断算法（<code>keep_history=true</code>）</h3>
+  <pre><code>cut_id = opts.fork_cut_msg_id
+-- 主循环注入：本轮已 persist 的 assistant(tool_calls) 消息 id
+
+-- 拷贝 main 上 id &lt; cut_id 的全部消息（严格小于，不含本轮 tool_calls）
+-- 若 cut_id 缺失：退化为「不拷历史」+ 返回 note（宁可不拷也不拷脏）</code></pre>
+
+  <p><strong>实现要点</strong></p>
+  <ul>
+    <li>主循环在 <code>message_event_after_persist(ch, history_msg, tid)</code> 之后，把 <code>history_msg.id</code> 写入本 turn 的 <code>opts.fork_cut_msg_id</code>（所有 tool 共享同一 cut）。</li>
+    <li><code>chat_history.fork_thread</code>：
+      <ul>
+        <li>现有 <code>from_msg_id</code> 语义保持 <code>id &lt;= bound</code>（UI 兼容）</li>
+        <li><strong>新增</strong> <code>before_msg_id</code>（或 <code>exclusive_before</code>）→ <code>id &lt; bound</code></li>
+        <li>tool 路径用 <code>before_msg_id = cut_id</code></li>
+      </ul>
+    </li>
+    <li><code>keep_history=false</code>：不拷消息，只建 <code>chat_thread</code> 行（空 fork）。</li>
+  </ul>
+
+  <h3>3.3 两种 keep_history 语义</h3>
+  <table>
+    <thead>
+      <tr><th>模式</th><th>行为</th><th>适用</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>keep_history=false</code>（默认，推荐）</td>
+        <td>空 fork + 一条 user prompt 启动 → 最干净，无泄漏 main 调度动作</td>
+        <td>独立子任务</td>
+      </tr>
+      <tr>
+        <td><code>keep_history=true</code></td>
+        <td>拷贝到 cut 之前 → 继承 main 上下文，但<strong>不含</strong>本轮 tool_calls / tool results</td>
+        <td>接着 main 上下文分支做事</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="lifecycle">4. 生命周期：用完必删</h2>
+  <table>
+    <thead>
+      <tr><th>机制</th><th>做法</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>标记</td>
+        <td>
+          <code>chat_thread</code> 增加 <code>ephemeral INTEGER DEFAULT 0</code>（migration + backfill 0）；
+          tool 创建时 <code>ephemeral=1</code>，<code>parent_thread_id=main</code>，
+          <code>title</code> 默认 <code>agent-fork</code>
+        </td>
+      </tr>
+      <tr>
+        <td>Prompt</td>
+        <td>
+          main system prompt 明确：tool 建的 fork 必须在读完结果后 <code>fork_delete</code>；
+          <code>fork_list</code> 里 <code>ephemeral=true</code> 的不得长期占用
+        </td>
+      </tr>
+      <tr>
+        <td>硬约束（轻）</td>
+        <td>
+          同站 ephemeral 数量上限（建议 ≤ <code>MAX_RUNNING</code> 或固定 3）；
+          超限 <code>fork_create</code> 失败并提示先删
+        </td>
+      </tr>
+      <tr>
+        <td>运行中删除</td>
+        <td>
+          <code>fork_delete</code>：若 running → 先 stop session，再 <code>delete_thread</code>
+          （复用 close_thread 的 stop 逻辑）
+        </td>
+      </tr>
+      <tr>
+        <td>不自动 GC（首版）</td>
+        <td>
+          不做服务端定时清 ephemeral（避免误删未读结果）；靠 prompt + 上限。
+          若后续需要再加「idle &gt; N 分钟且 ephemeral」清理
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p>用户 UI Fork：<code>ephemeral=0</code>，不受「用完必删」约束。</p>
+
+  <h2 id="dispatch">5. 派活与结果</h2>
+
+  <h3>5.1 <code>fork_dispatch</code></h3>
+  <ol>
+    <li>校验 main-only + 并发上限。</li>
+    <li>无 <code>thread_id</code> → 内部 create（ephemeral，按 <code>keep_history</code> 截断）再派活。</li>
+    <li>有 <code>thread_id</code> → 必须已存在且非 main；若正在 running → <strong>error</strong>（不排队，简单）。</li>
+    <li>往 fork append <code>{role=user, content=prompt}</code>。</li>
+    <li><strong>异步</strong> <code>run_slug_agent_via_chat(..., thread_id=fork_tid)</code>（改造现有函数，去掉写死 main）。</li>
+    <li>立即返回 <code>{ok, thread_id, running=true, ephemeral?, keep_history?}</code>。</li>
+  </ol>
+  <p>Fork 内 agent：<code>tools_for(thread_id=fork)</code> → <strong>无</strong> <code>fork_*</code> → 防递归。</p>
+
+  <h3>5.2 <code>fork_result</code>（最后一轮最终 done）</h3>
+  <ul>
+    <li>若该 fork <strong>仍 running</strong> → <code>{ok, pending=true, thread_id}</code>。</li>
+    <li>若 idle：从末尾向前扫，取<strong>最后一条</strong> <code>role=assistant</code> 且有正文、且 turn 已收束的最终 assistant 文本。</li>
+    <li>实用规则：idle 时 history 末尾跳过 notification 后，若最后是 assistant 正文 → 即 final；若最后是 tool → 异常中断，返回
+      <code>{ok, incomplete=true, last_tool?, hint}</code>，并附带最近一条有正文的 assistant（若有）。</li>
+    <li>正文过长按 tool inline 预算截断（与现有 tool result spill 一致）。</li>
+  </ul>
+  <div class="callout">
+    与 Resume 场景对齐：fork 停在 tool result 时 <code>incomplete=true</code>，
+    main 可选择再 <code>fork_dispatch</code> 续跑或 <code>fork_delete</code>。
+  </div>
+
+  <h2 id="gating">6. 门控与注入</h2>
+  <ol>
+    <li>
+      <strong><code>MAIN_ONLY_TOOLS</code></strong>：
+      <code>fork_list / create / dispatch / result / delete</code>
+      <ul>
+        <li><code>tools_for(user_id, {thread_id})</code>：非 main 剔除</li>
+        <li><strong>不进</strong> <code>BACKGROUND_TOOLS</code></li>
+      </ul>
+    </li>
+    <li>
+      <strong><code>execute_tool</code> 执行层</strong>：
+      <code>opts.thread_id ~= main</code> → 硬错误
+      （"fork tools are only available on the main thread"）
+    </li>
+    <li>
+      <strong>回调注入</strong>（主 chat 循环 <code>execute_tool</code> opts）：
+      <ul>
+        <li><code>fork_cut_msg_id</code></li>
+        <li><code>fork_create / fork_dispatch / fork_list / fork_result / fork_delete</code> 闭包
+          （内部用 <code>ch</code> + <code>run_slug_agent_via_chat</code>）</li>
+        <li>未注入（WA / cron）→ <code>fork tools unavailable in this context</code></li>
+      </ul>
+    </li>
+    <li>
+      <strong><code>build_system_prompt</code></strong>：仅 <code>tid == main</code> 追加 Fork 协作说明
+      （list/create/dispatch/result/delete、ephemeral 必删、keep_history 语义、并发上限、截断语义）。
+    </li>
+  </ol>
+
+  <h2 id="files">7. 改动文件</h2>
+  <table>
+    <thead>
+      <tr><th>文件</th><th>改动</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>chat_history.lua</code></td>
+        <td>
+          <code>ephemeral</code> 列 + migration；
+          <code>fork_thread</code> 支持 <code>before_msg_id</code>（<code>id &lt; cut</code>）与空 fork；
+          <code>list_threads</code> 返回 ephemeral
+        </td>
+      </tr>
+      <tr>
+        <td><code>agent_tools.lua</code></td>
+        <td>
+          5 个 tool schema；<code>MAIN_ONLY_TOOLS</code>；
+          <code>tools_for</code> 按 thread 过滤；<code>execute_tool</code> 分支
+        </td>
+      </tr>
+      <tr>
+        <td><code>handle/api.lua</code></td>
+        <td>
+          <code>tools_for(..., thread_id)</code>；注入 fork_* 闭包 + <code>fork_cut_msg_id</code>；
+          <code>run_slug_agent_via_chat</code> 支持指定 thread；
+          main system prompt 块；list_threads 带 ephemeral
+        </td>
+      </tr>
+      <tr>
+        <td><code>manifest/fork-tools.md</code> + <code>MANIFEST.md</code></td>
+        <td>功能落地后的 Manifest 文档（实现完成再写）</td>
+      </tr>
+      <tr>
+        <td>tests</td>
+        <td>
+          main-only；keep_history 截断不含本轮 tool_calls；
+          ephemeral 创建/删除；dispatch 并发上限
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted">
+    <strong>不改（首版）</strong>：前端 UI（fork 仍可在 tab 出现；ephemeral 可用现有 Closed/Delete）；自动 GC。
+  </p>
+
+  <h2 id="order">8. 实现顺序</h2>
+  <ol class="step-list">
+    <li><strong>Schema</strong>：<code>ephemeral</code> + <code>before_msg_id</code> 截断</li>
+    <li><strong>Runner</strong>：<code>run_slug_agent_via_chat(thread_id)</code></li>
+    <li><strong>Handler 注入</strong> + 5 tools</li>
+    <li><strong>门控</strong>：main-only + system prompt 介绍</li>
+    <li><strong>测试</strong>：截断边界（最关键）+ main-only + delete</li>
+    <li><strong>Manifest</strong>：实现完成后更新</li>
+  </ol>
+
+  <h2 id="risks">9. 风险与边界（写进实现注释）</h2>
+  <ul>
+    <li><strong>同 turn 多个 fork_*</strong>：共享同一 <code>fork_cut_msg_id</code>（正确：都不含本轮 tool_calls）。</li>
+    <li><strong>keep_history + 大上下文</strong>：拷贝可能很大；首版不自动 compact，靠模型少用 keep_history 或先 compact main。</li>
+    <li><strong>fork 跑完 main 未 delete</strong>：占 thread 名额与 DB；靠 ephemeral 上限 + prompt。</li>
+    <li><strong>fork_result 与「最终 done」</strong>：idle + 末条 assistant 正文 = 正常完成；incomplete 明确返回，不假装成功。</li>
+  </ul>
+
+  <h2 id="context">10. 背景与现状（实现依赖）</h2>
+  <ul>
+    <li>Thread / fork 基础设施已就绪：<code>chat_history</code> 有
+      <code>fork_thread</code> / <code>list_threads</code> / <code>delete_thread</code> /
+      per-thread 消息与 todo。</li>
+    <li>已有后台跑一轮 agent 的模式 <code>run_slug_agent_via_chat</code>
+      （当前写死 main，本计划改为可指定 thread）。</li>
+    <li>工具执行统一 <code>execute_tool(slug, name, args, opts)</code>，
+      opts 已有 <code>user_id</code> / <code>thread_id</code> / <code>user_token</code> 等。</li>
+    <li>tool 可见性由 <code>tools_for</code> 过滤；system prompt 由
+      <code>build_system_prompt(..., thread_id)</code> 生成（已拿到 thread_id）。</li>
+    <li>并发上限 <code>MAX_RUNNING_THREADS_PER_SLUG = 3</code>。</li>
+  </ul>
+
+  <div class="callout err">
+    <strong>与方案 A 的对比（已否决）</strong><br />
+    方案 A：tool 不建 fork，只对 UI 显式 fork 派活——无截断问题，但不符合「tool 可建 fork + 用完必删」产品决策。
+    本计划采用方案 B，以 <code>before_msg_id</code> 截断解决 tool 创建时的 history 污染。
+  </div>
+
+  <footer>
+    计划文档 · 方案 B 定稿 · 源：会话设计讨论 · 文件 <code>luan/static/fork-tools-plan.html</code><br />
+    实现前以本页为准；落地后 Manifest 文档写 <code>manifest/fork-tools.md</code>，本页可保留作设计归档。
+  </footer>
+</main>
+</body>
+</html>

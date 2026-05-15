@@ -1,0 +1,20 @@
+-- LuaCov configuration for the Luan application.
+-- Coverage is collected by tests/run_coverage.sh and written under
+-- build-coverage/, which is ignored by git.
+return {
+    statsfile = "build-coverage/luacov.stats.out",
+    reportfile = "build-coverage/luacov.report.out",
+    savestepsize = 100,
+    tick = false,
+    include = { ".*" },
+    exclude = {
+        "tests/",
+        "/tests/",
+        "/luacov",
+        "/luacov/",
+        "/lua%-apple/",
+        "/build%-coverage/",
+    },
+    reporter = "default",
+    deletestats = false,
+}
