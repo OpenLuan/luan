@@ -1827,6 +1827,29 @@ body {
 .chat-resume-btn:disabled { opacity: 0.55; cursor: default; }
 
 /* Input area — aligned with site agent compose (attach + image chips) */
+.chat-expiry-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    width: 0;
+    margin: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: #22c55e;
+    transition: width .35s linear, background-color .2s ease;
+}
+.chat-expiry-progress.hidden { display: none; }
+.chat-expiry-progress.is-final-minute {
+    background: #eab308;
+    animation: chat-expiry-progress-breathe 1.2s ease-in-out infinite;
+}
+@keyframes chat-expiry-progress-breathe {
+    0%, 100% { opacity: .45; }
+    50% { opacity: 1; }
+}
+
 #chat-input-area {
     position: relative;
     display: flex;

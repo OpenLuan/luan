@@ -277,12 +277,18 @@ let adminStatusConn = null;
 const SITE_UNREAD_TTL_MS = 5 * 60 * 1000;
 const SITE_UNREAD_FLASH_MS = 60 * 1000; // flash the cell in the final minute
 const siteUnreadExpiry = new Map(); // slug → Map<threadId, epoch ms>
+const siteUnreadExpiryDuration = new Map(); // slug → Map<threadId, duration ms>
 const siteUnreadStale = new Map();  // slug → Set<threadId>
 let siteUnreadTickTimer = null;
 
 function siteUnreadExpiryStorageKey() {
     const uid = currentUserId != null ? String(currentUserId) : "anon";
     return "site_chat_unread_expiry:" + uid;
+}
+
+function siteUnreadExpiryDurationStorageKey() {
+    const uid = currentUserId != null ? String(currentUserId) : "anon";
+    return "site_chat_unread_expiry_duration:" + uid;
 }
 
 function siteUnreadStaleStorageKey() {
@@ -292,6 +298,7 @@ function siteUnreadStaleStorageKey() {
 
 function loadSiteUnreadExpiryFromStorage() {
     siteUnreadExpiry.clear();
+    siteUnreadExpiryDuration.clear();
     siteUnreadStale.clear();
     // Grey (expired-but-unread) forks — persisted separately from the live countdowns.
     try {
@@ -304,6 +311,22 @@ function loadSiteUnreadExpiryFromStorage() {
                 const s = new Set();
                 for (const tid of arr) { if (tid) s.add(String(tid)); }
                 if (s.size > 0) siteUnreadStale.set(slug, s);
+            }
+        }
+    } catch {}
+    try {
+        const rawD = localStorage.getItem(siteUnreadExpiryDurationStorageKey());
+        const objD = rawD ? JSON.parse(rawD) : null;
+        if (objD && typeof objD === "object" && !Array.isArray(objD)) {
+            for (const slug of Object.keys(objD)) {
+                const threads = objD[slug];
+                if (!threads || typeof threads !== "object") continue;
+                const durations = new Map();
+                for (const tid of Object.keys(threads)) {
+                    const duration = Number(threads[tid]);
+                    if (tid && Number.isFinite(duration) && duration > 0) durations.set(tid, duration);
+                }
+                if (durations.size > 0) siteUnreadExpiryDuration.set(slug, durations);
             }
         }
     } catch {}
@@ -344,8 +367,23 @@ function persistSiteUnreadExpiry() {
             if (Object.keys(inner).length) out[slug] = inner;
         }
         const key = siteUnreadExpiryStorageKey();
-        if (Object.keys(out).length === 0) localStorage.removeItem(key);
-        else localStorage.setItem(key, JSON.stringify(out));
+        const durationKey = siteUnreadExpiryDurationStorageKey();
+        if (Object.keys(out).length === 0) {
+            localStorage.removeItem(key);
+            localStorage.removeItem(durationKey);
+        } else {
+            localStorage.setItem(key, JSON.stringify(out));
+            const durationOut = {};
+            for (const [slug, durations] of siteUnreadExpiryDuration) {
+                if (!slug || !durations || durations.size === 0) continue;
+                const innerDurations = {};
+                for (const [tid, duration] of durations) {
+                    if (tid && duration > 0) innerDurations[tid] = duration;
+                }
+                if (Object.keys(innerDurations).length) durationOut[slug] = innerDurations;
+            }
+            localStorage.setItem(durationKey, JSON.stringify(durationOut));
+        }
     } catch {}
 }
 
@@ -414,10 +452,13 @@ function armSiteUnreadExpiry(slug, threadId, ttlSeconds) {
     if (!slug || !threadId) return;
     let m = siteUnreadExpiry.get(slug);
     if (!m) { m = new Map(); siteUnreadExpiry.set(slug, m); }
+    let durations = siteUnreadExpiryDuration.get(slug);
+    if (!durations) { durations = new Map(); siteUnreadExpiryDuration.set(slug, durations); }
     const ttl = Number(ttlSeconds);
     const ttlMs = Number.isFinite(ttl) && ttl >= 1 ? Math.floor(ttl * 1000) : SITE_UNREAD_TTL_MS;
     const expiry = Date.now() + ttlMs;
     m.set(threadId, expiry);
+    durations.set(threadId, ttlMs);
     persistSiteUnreadExpiry();
     ensureSiteUnreadTick();
 }
@@ -432,8 +473,14 @@ function clearSiteUnreadExpiry(slug, threadId) {
         // Clear all forks for the slug.
         if (m.size > 0) changed = true;
         siteUnreadExpiry.delete(slug);
+        siteUnreadExpiryDuration.delete(slug);
     } else if (m.delete(threadId)) {
         changed = true;
+        const durations = siteUnreadExpiryDuration.get(slug);
+        if (durations) {
+            durations.delete(threadId);
+            if (durations.size === 0) siteUnreadExpiryDuration.delete(slug);
+        }
         if (m.size === 0) siteUnreadExpiry.delete(slug);
     }
     if (changed) persistSiteUnreadExpiry();
@@ -455,6 +502,34 @@ function applySiteUnreadFlash(slug, flashing) {
 
 // One shared 1s ticker: flash cells whose earliest fork nears expiry, auto-clear each
 // fork at 0 (simulates the server conversation cache expiring). Stops itself when idle.
+function updateChatExpiryProgress() {
+    const bar = document.getElementById("chat-expiry-progress");
+    if (!bar) return;
+    const slug = currentSite && currentSite.slug;
+    const threadId = typeof getChatThreadId === "function" ? getChatThreadId() : "main";
+    const expiryMap = slug ? siteUnreadExpiry.get(slug) : null;
+    const durationMap = slug ? siteUnreadExpiryDuration.get(slug) : null;
+    const expiry = expiryMap ? expiryMap.get(threadId) : null;
+    const duration = durationMap && durationMap.get(threadId) || SITE_UNREAD_TTL_MS;
+    if (expiry == null) {
+        bar.classList.add("hidden");
+        bar.classList.remove("is-final-minute");
+        bar.style.width = "0%";
+        bar.setAttribute("aria-hidden", "true");
+        return;
+    }
+    const remaining = Math.max(0, expiry - Date.now());
+    const percent = Math.max(0, Math.min(100, remaining / duration * 100));
+    bar.classList.remove("hidden");
+    bar.classList.toggle("is-final-minute", remaining <= SITE_UNREAD_FLASH_MS);
+    bar.style.width = percent + "%";
+    bar.setAttribute("aria-hidden", "false");
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(SITE_UNREAD_TTL_MS));
+    bar.setAttribute("aria-valuenow", String(remaining));
+    bar.title = "Prompt cache expiry: " + Math.ceil(remaining / 1000) + "s remaining";
+}
+
 function ensureSiteUnreadTick() {
     if (siteUnreadTickTimer) return;
     siteUnreadTickTimer = setInterval(() => {
@@ -462,6 +537,7 @@ function ensureSiteUnreadTick() {
             // Drop any lingering finish banner whose slug no longer has a live
             // countdown, then stop the timer.
             updateFinishAlertCountdowns();
+            updateChatExpiryProgress();
             clearInterval(siteUnreadTickTimer);
             siteUnreadTickTimer = null;
             return;
@@ -482,8 +558,9 @@ function ensureSiteUnreadTick() {
         for (const [slug, tid] of expiredPairs) {
             expireSiteUnread(slug, tid);
         }
-        // Refresh the countdown text on any live finish banners.
+        // Refresh countdowns and the input-area expiry progress bar.
         updateFinishAlertCountdowns();
+        updateChatExpiryProgress();
     }, 1000);
 }
 
@@ -588,8 +665,8 @@ function markThreadUnread(slug, threadId, ttlSeconds) {
 
 function clearThreadUnread(slug, threadId) {
     if (!slug || !threadId) return;
-    // This fork viewed/expired: cancel its own countdown + grey mark regardless of others.
-    clearSiteUnreadExpiry(slug, threadId);
+    // Viewing clears unread state; the selected thread's expiry remains available
+    // to the composer progress bar until the server-side expiry window ends.
     clearForkStale(slug, threadId);
     let map;
     if (currentSite && currentSite.slug === slug) {
@@ -614,7 +691,6 @@ function clearThreadUnread(slug, threadId) {
         let changed = false;
         for (const s of relatedMirrorSlugs(slug)) {
             if (siteChatUnread.delete(s)) changed = true;
-            clearSiteUnreadExpiry(s);
             clearForkStale(s);
         }
         if (changed) {
@@ -956,11 +1032,11 @@ function showInAppFinishAlert(slug, threadId) {
         body.textContent = finishNotifyBody(slug, threadId);
 
         const expiry0 = earliestUnreadExpiry(slug);
+        let countdown = null;
         if (expiry0 != null) {
-            const countdown = document.createElement("div");
+            countdown = document.createElement("div");
             countdown.className = "site-finish-alert-countdown";
             countdown.textContent = finishAlertCountdownText(expiry0 - Date.now());
-            card.appendChild(countdown);
         }
 
         const actions = document.createElement("div");
@@ -995,7 +1071,7 @@ function showInAppFinishAlert(slug, threadId) {
         actions.appendChild(dismissBtn);
         card.appendChild(title);
         card.appendChild(body);
-        card.appendChild(countdown);
+        if (countdown) card.appendChild(countdown);
         card.appendChild(actions);
         host.appendChild(card);
 
@@ -1119,23 +1195,25 @@ function markSiteThreadFinished(slug, threadViewed, opts) {
         return;
     }
     const threadId = opts && opts.threadId;
-    const viewing = !!threadViewed;
-    if (!viewing && !siteChatUnread.has(slug)) {
+    // Keep the per-thread expiry for the composer progress bar even when the
+    // finished tab is currently visible. TTL 0 explicitly disables expiry.
+    if (opts && Number(opts.promptCacheTtl) === 0) {
+        clearSiteUnreadExpiry(slug, threadId || "__slug__");
+    } else {
+        armSiteUnreadExpiry(slug, threadId || "__slug__", opts && opts.promptCacheTtl);
+    }
+    // The active tab is already visible; do not create a redundant banner or
+    // unread marker, but retain its expiry countdown for the selected tab.
+    if (threadViewed) {
+        refreshAllSiteStatusDots();
+        return;
+    }
+    if (!siteChatUnread.has(slug)) {
         siteChatUnread.add(slug);
         persistSiteUnread();
     }
-    // A TTL carried by the current done event must replace every older live
-    // countdown for this slug. TTL 0 explicitly disables expiry display.
-    if (opts && Number(opts.promptCacheTtl) === 0) {
-        clearSiteUnreadExpiry(slug);
-    } else if (opts && opts.promptCacheTtl != null) {
-        clearSiteUnreadExpiry(slug);
-        armSiteUnreadExpiry(slug, threadId || "__slug__", opts.promptCacheTtl);
-    } else if (earliestUnreadExpiry(slug) == null) {
-        armSiteUnreadExpiry(slug, threadId || "__slug__");
-    }
-    // The in-app finish banner is shown for every ordinary finish. Unread state
-    // remains limited to threads that were not being viewed.
+    // The in-app finish banner is shown for ordinary finishes that are not
+    // currently being viewed.
     notifySiteChatFinished(slug, opts || { threadId: threadId });
     refreshAllSiteStatusDots();
 }
@@ -1231,7 +1309,6 @@ function syncSlugUnreadFromThreads() {
         const related = relatedMirrorSlugs(slug);
         for (const s of related) {
             if (siteChatUnread.delete(s)) changed = true;
-            clearSiteUnreadExpiry(s);
             clearForkStale(s);
         }
     }
@@ -3138,6 +3215,7 @@ function selectSite(site, skipHash) {
     chatSessionId = null;
     isChatSender = false;
     chatThreadId = "main";
+    updateChatExpiryProgress();
     _autoHookCfg = null;
     loadAutoHook();
     updateAutoHookVisibility(); // back to main thread → show Auto-Hook widget again
@@ -5416,6 +5494,11 @@ function setChatThreadRunning(threadId, running, opts) {
     if (!threadId) return;
     if (running) {
         chatThreadRunning[threadId] = true;
+        // A new turn supersedes the previous finished turn's expiry countdown.
+        // The next final done event will arm a fresh expiry for this thread.
+        if (currentSite && currentSite.slug) {
+            clearSiteUnreadExpiry(currentSite.slug, threadId);
+        }
         if (chatThreadUnread[threadId] && currentSite && currentSite.slug) {
             clearThreadUnread(currentSite.slug, threadId);
             syncSlugUnreadFromThreads();
@@ -5585,6 +5668,7 @@ async function switchChatThread(threadId) {
     // Opening the tab counts as viewing: clear its unread (yellow) dot, then
     // reconcile the slug dot with any remaining unviewed fork tabs.
     clearThreadUnread(currentSite.slug, threadId);
+    updateChatExpiryProgress();
     syncSlugUnreadFromThreads();
     chatMessages = [];
     chatLoading = false;

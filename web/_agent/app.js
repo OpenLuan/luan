@@ -149,6 +149,62 @@ let chatThreads = []; // [{id,title,ui_hidden,running,ephemeral,...}]
 let chatThreadRunning = {}; // thread_id → true|false
 let chatThreadUnread = {}; // thread_id → true
 let chatThreadEphemeral = {}; // thread_id → true
+const WA_EXPIRY_TTL_MS = 5 * 60 * 1000;
+const WA_EXPIRY_FLASH_MS = 60 * 1000;
+const waThreadExpiry = new Map();
+const waThreadExpiryDuration = new Map();
+let waExpiryTimer = null;
+
+function updateWorkspaceExpiryProgress() {
+    const bar = document.getElementById("chat-expiry-progress");
+    if (!bar) return;
+    const expiry = waThreadExpiry.get(getChatThreadId());
+    if (expiry == null) {
+        bar.classList.add("hidden");
+        bar.classList.remove("is-final-minute");
+        bar.style.width = "0%";
+        bar.setAttribute("aria-hidden", "true");
+        return;
+    }
+    const remaining = Math.max(0, expiry - Date.now());
+    bar.classList.remove("hidden");
+    bar.classList.toggle("is-final-minute", remaining <= WA_EXPIRY_FLASH_MS);
+    const duration = waThreadExpiryDuration.get(getChatThreadId()) || WA_EXPIRY_TTL_MS;
+    bar.style.width = Math.max(0, Math.min(100, remaining / duration * 100)) + "%";
+    bar.setAttribute("aria-hidden", "false");
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(WA_EXPIRY_TTL_MS));
+    bar.setAttribute("aria-valuenow", String(remaining));
+    bar.title = "Prompt cache expiry: " + Math.ceil(remaining / 1000) + "s remaining";
+}
+
+function armWorkspaceExpiry(threadId, ttlSeconds) {
+    if (!threadId || Number(ttlSeconds) === 0) {
+        if (threadId) {
+            waThreadExpiry.delete(threadId);
+            waThreadExpiryDuration.delete(threadId);
+        }
+        updateWorkspaceExpiryProgress();
+        return;
+    }
+    const ttl = Number(ttlSeconds);
+    const ttlMs = Number.isFinite(ttl) && ttl >= 1 ? Math.floor(ttl * 1000) : WA_EXPIRY_TTL_MS;
+    waThreadExpiry.set(threadId, Date.now() + ttlMs);
+    waThreadExpiryDuration.set(threadId, ttlMs);
+    updateWorkspaceExpiryProgress();
+    if (!waExpiryTimer) {
+        waExpiryTimer = setInterval(() => {
+            for (const [id, expiry] of waThreadExpiry) {
+                if (expiry <= Date.now()) waThreadExpiry.delete(id);
+            }
+            updateWorkspaceExpiryProgress();
+            if (waThreadExpiry.size === 0) {
+                clearInterval(waExpiryTimer);
+                waExpiryTimer = null;
+            }
+        }, 1000);
+    }
+}
 
 function isEphemeralChatThread(threadId) {
     if (!threadId || threadId === "main") return false;
@@ -162,15 +218,23 @@ function isEphemeralChatThread(threadId) {
     return false;
 }
 
-function setChatThreadRunning(threadId, running) {
+function setChatThreadRunning(threadId, running, opts) {
     if (!threadId) return;
     if (running) {
         chatThreadRunning[threadId] = true;
+        // A new turn supersedes the previous finished turn's expiry countdown.
+        // The next final done event will arm a fresh expiry for this thread.
+        waThreadExpiry.delete(threadId);
+        waThreadExpiryDuration.delete(threadId);
+        updateWorkspaceExpiryProgress();
         if (chatThreadUnread[threadId]) delete chatThreadUnread[threadId];
     } else {
         const wasRunning = chatThreadRunning[threadId] === true;
         if (wasRunning || Object.prototype.hasOwnProperty.call(chatThreadRunning, threadId)) {
             chatThreadRunning[threadId] = false;
+        }
+        if (wasRunning && !isEphemeralChatThread(threadId) && opts && opts.finishEvent === true) {
+            armWorkspaceExpiry(threadId, opts.promptCacheTtl);
         }
         if (wasRunning && threadId !== getChatThreadId() && !isEphemeralChatThread(threadId)) {
             chatThreadUnread[threadId] = true;
@@ -283,6 +347,7 @@ async function refreshChatThreads(opts) {
 async function switchChatThread(threadId) {
     if (!threadId || threadId === getChatThreadId()) return;
     setWaThreadId(threadId);
+    updateWorkspaceExpiryProgress();
     delete chatThreadUnread[threadId];
     messages = [];
     loading = false;
@@ -2196,7 +2261,10 @@ function connectAgent() {
                     replaySkipStream = false;
                     // Stop hanging elapsed badges when turn ends without a tool result.
                     clearExecToolRunning({ stripBadges: !hasFullMessages });
-                    setChatThreadRunning(getChatThreadId(), false);
+                    setChatThreadRunning(getChatThreadId(), false, {
+                        finishEvent: isFinalDone,
+                        promptCacheTtl: event.prompt_cache_ttl,
+                    });
                 } else {
                     loading = true;
                     thinking = true;
