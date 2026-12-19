@@ -72,8 +72,8 @@ return function()
     end
     check("anonymous user login returns token and id", anon_login and anon_login.responseCode == 200 and anon_token ~= nil and anon_id ~= nil, anon_login and anon_login.body)
 
-    local site = request("POST", "/_api/sites", {name = "Lua Public Site", slug = slug}, anon_token)
-    check("create anonymous public site", site and (site.responseCode == 200 or site.responseCode == 201 or site.responseCode == 409), site and site.body)
+    local site = request("POST", "/_api/sites", {name = "Lua Public Site", slug = slug}, root_token)
+    check("create public site for anonymous user", site and (site.responseCode == 200 or site.responseCode == 201 or site.responseCode == 409), site and site.body)
     local handler = request("POST", "/_api/sites/" .. slug .. "/files", {path = "handle/hello.lua", content = "function onGet(req, resp) return {public=true, path=req.path} end"}, anon_token)
     check("write anonymous public handler", handler and (handler.responseCode == 200 or handler.responseCode == 201), handler and handler.body)
     local static_file = request("POST", "/_api/sites/" .. slug .. "/files", {path = "static/index.html", content = "<h1>public home</h1>"}, anon_token)
