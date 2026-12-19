@@ -276,7 +276,15 @@ run_selected test_redis_errors.lua redis_errors
 run_selected test_orchestration_stream.lua orchestration_stream
 run_selected test_ssh_process.lua ssh_process
 run_selected test_site_static.lua site_static
-run_selected test_site_static_http.lua site_static_http
+if matches_filter test_site_static_http.lua; then
+    if [ "$MODE" = "http" ]; then
+        run_unit test_site_static_http.lua site_static_http
+    else
+        echo "SKIP test_site_static_http.lua (requires service runtime; use TEST_UNIT_MODE=http)"
+        TOTAL=$((TOTAL + 1))
+        SKIPPED=$((SKIPPED + 1))
+    fi
+fi
 run_selected test_git_process.lua git_process
 run_selected test_git_process_real.lua git_process_real
 run_selected test_ssh_sync_resume.lua ssh_sync_resume
