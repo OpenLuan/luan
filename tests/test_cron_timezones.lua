@@ -165,4 +165,5 @@ return function()
     via(1, "mock-site", "synthetic", {}, nil, {thread_id = "cron_mock"})
     check("ordinary connected event remains replayable", #buffered == 1)
     print("cron timezone, agent and visibility checks=" .. checks)
+    return true
 end

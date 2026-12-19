@@ -35,6 +35,7 @@ local MODELS = {
     },
 }
 
+local _S = _S or {}
 local state = _S.llm_trace_db_state
 if not state then
     state = { pool = nil }
