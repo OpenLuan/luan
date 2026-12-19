@@ -83,9 +83,13 @@ return function()
         opts.thread_id="main"
         check(#json.decode(call("file_history",{path="cross-thread.md"})).entries==2,
             "query caller thread never limits file history")
-        for _,args in ipairs({{limit=0},{limit=101},{include_details="true"},{path=123},{before_id=-1}}) do
+        for _,args in ipairs({{limit=0},{limit=101},{include_details="true"},{path=123}}) do
             check(not pcall(audit.query,base,uid,slug,args),"invalid query rejected")
         end
+        local cursor_ok, cursor_err = pcall(audit.query,base,uid,slug,{before_id=-1})
+        check(not cursor_ok and tostring(cursor_err):find("omit before_id for the first page",1,true)
+            and tostring(cursor_err):find("positive next_before_id",1,true),
+            "invalid cursor gives pagination guidance")
         local ch=chat.open_slug(base); ch:clear(); ch:close()
         check(audit.query(base,uid,slug,{include_details=true,before_id=id+1,limit=1}).entries[1].result==result,
             "history survives message clear and connection reopen")

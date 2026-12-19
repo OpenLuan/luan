@@ -79,8 +79,12 @@ end
 
 local function integer(value, default, maximum, field)
     if value==nil then return default end
-    assert(type(value)=="number" and value==value and value%1==0 and value>=1
-        and value<=maximum, "invalid file_history " .. field)
+    local valid = type(value)=="number" and value==value and value%1==0 and value>=1
+        and value<=maximum
+    if not valid and field=="before_id" then
+        error("invalid file_history before_id: omit before_id for the first page; for the next page, pass the positive next_before_id returned by the previous page", 0)
+    end
+    assert(valid, "invalid file_history " .. field)
     return value
 end
 
