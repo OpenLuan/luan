@@ -4716,6 +4716,8 @@ dialog input {
 .model-pricing-fetch-row input { display: block; grid-column: 1; width: 100% !important; max-width: none !important; min-width: 0; min-height: 38px; box-sizing: border-box; }
 .model-pricing-fetch-row button { grid-column: 2; min-height: 38px; white-space: nowrap; }
 .model-pricing-fetch-hint { display: block; width: 100%; margin: 0; min-height: 18px; font-size: 12px; line-height: 18px; color: #667085; }
+.model-pricing-filter { padding: 12px 20px 0; }
+.model-pricing-filter input { display: block; width: 100%; min-height: 36px; box-sizing: border-box; }
 .model-pricing-table-wrap { overflow-x: auto; }
 .model-pricing-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12px; color: #273142; }
 .model-pricing-table th { padding: 9px 10px; background: #f6f8fb; color: #667085; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-align: right; white-space: nowrap; border-bottom: 1px solid #e5e9f0; }

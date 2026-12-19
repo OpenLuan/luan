@@ -16661,6 +16661,7 @@ document.getElementById("btn-proc-kill-all").onclick = async () => {
 
 // Model pricing settings and Usage cost helpers.
 let modelPricingRows = [];
+let modelPricingFilter = "";
 function normalizeModelPrice(value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return value;
@@ -16675,8 +16676,11 @@ function renderModelPricing() {
     const el = document.getElementById("model-pricing-table");
     if (!el) return;
     if (!Array.isArray(modelPricingRows) || modelPricingRows.length === 0) { el.innerHTML = `<div class="model-pricing-empty">${esc(tr("No model pricing configured."))}</div>`; return; }
+    const filter = modelPricingFilter.trim().toLocaleLowerCase();
+    const rows = filter ? modelPricingRows.filter(r => String(r.model || "").toLocaleLowerCase().includes(filter)) : modelPricingRows;
+    if (rows.length === 0) { el.innerHTML = `<div class="model-pricing-empty">${esc(tr("No matching models."))}</div>`; return; }
     let html = `<table class="model-pricing-table"><thead><tr><th>${esc(tr("Model"))}</th><th class="model-pricing-group">${esc(tr("Input"))}</th><th class="model-pricing-group">${esc(tr("Output"))}</th><th class="model-pricing-group">${esc(tr("Cache Read"))}</th><th class="model-pricing-group">${esc(tr("Cache Create"))}</th>${currentUserRole === "root" ? `<th>${esc(tr("Actions"))}</th>` : ""}</tr></thead><tbody>`;
-    for (const r of modelPricingRows) {
+    for (const r of rows) {
         const actions = currentUserRole === "root" ? `<td><span class="model-pricing-actions"><button type="button" class="btn-small model-price-edit" data-id="${r.id}">${esc(tr("Edit"))}</button><button type="button" class="btn-small btn-danger model-price-delete" data-id="${r.id}">${esc(tr("Delete"))}</button></span></td>` : "";
         html += `<tr><td class="model-pricing-model">${esc(r.model)}</td><td>${esc(modelPriceValue(r.input_price))}</td><td>${esc(modelPriceValue(r.output_price))}</td><td>${esc(modelPriceValue(r.cache_read_price))}</td><td>${esc(modelPriceValue(r.cache_create_price))}</td>${actions}</tr>`;
     }
@@ -16687,6 +16691,8 @@ function renderModelPricing() {
         el.querySelectorAll(".model-price-delete").forEach(b => b.onclick = async () => { if (await confirmModal(tr("Delete this model price?"))) { await api("DELETE", "/model-prices/" + b.dataset.id); loadModelPricing(); } });
     }
 }
+const modelPricingFilterInput = document.getElementById("model-pricing-filter");
+if (modelPricingFilterInput) modelPricingFilterInput.addEventListener("input", () => { modelPricingFilter = modelPricingFilterInput.value; renderModelPricing(); });
 if (!window.__modelPricingI18nBound) {
     window.__modelPricingI18nBound = true;
     document.addEventListener("luan:i18n-applied", () => {
