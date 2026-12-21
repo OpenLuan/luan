@@ -8849,6 +8849,10 @@ const conn = createConnection({
                         // detached. Reconcile the full list so the placeholder is replaced.
                         let light = false;
                         if (msg.role === "tool" && msg.tool_call_id) {
+                            // Durable tool messages are the normal completion path for
+                            // server tools. Stop live elapsed tracking before rendering
+                            // the completed cell, including later tools in the batch.
+                            delete execToolStartedAt[msg.tool_call_id];
                             light = false;
                         } else if (msg.role === "user") {
                             // Immediate send already painted an optimistic bubble (then retargeted
