@@ -3196,11 +3196,14 @@ function selectSite(site, skipHash) {
     if (chatConn) { if (chatProcessPanel) chatProcessPanel.onTransportClose(); chatConn.disconnect(); chatConn = null; }
     chatPerf.mark("selectSite:disconnect", { ms: +(chatPerf.now() - t).toFixed(1) });
 
-    // Persist unsent text for the site we are leaving (per user+slug)
+    // Persist unsent text and attachment selections for the site we are leaving
+    // (per user+slug; attachments remain in memory only and vanish on refresh).
     t = chatPerf.now();
     if (currentSite && currentSite.slug) {
         saveInputDraft(currentSite.slug);
+        saveChatAttachmentDraft(currentSite.slug);
     }
+    chatAttachmentEpoch++;
     // Drop list scroll offsets from previous site (card ids can collide across sites).
     if (typeof clearListScrollCache === "function") clearListScrollCache();
     currentSite = site;
@@ -3208,6 +3211,7 @@ function selectSite(site, skipHash) {
     clearEditorState();
     loadInputHistory(site.slug);
     loadInputDraft(site.slug);
+    loadChatAttachmentDraft(site.slug);
     chatMessages = [];
     chatLoading = false;
     chatThinking = false;
@@ -9658,12 +9662,15 @@ async function withdrawPending() {
 
 // opts.slug — optional hard target; refuse if currentSite moved away.
 // Pending image attachments for the next send (not persisted across refresh).
+// Attachments are isolated per slug in memory so switching away and back restores
+// the draft without leaking binary data into another slug.
 // Each: { mime, data (raw base64), preview (data URL) }
 let chatPendingImages = [];
+let chatPendingDocs = [];
+const chatAttachmentDrafts = new Map(); // slug -> { images, docs }
+let chatAttachmentEpoch = 0; // invalidates async file reads after a slug switch
 const CHAT_MAX_IMAGES = 4;
 const CHAT_MAX_IMAGE_BYTES = 4.5 * 1024 * 1024;
-// Pending document attachments (pdf/docx/xlsx). Each: { mime, data (raw base64), name, size }
-let chatPendingDocs = [];
 const CHAT_MAX_DOCS = 2;
 const CHAT_MAX_DOC_BYTES = 11 * 1024 * 1024;
 const CHAT_DOC_MIMES = {
@@ -9861,6 +9868,7 @@ function renderChatAttachmentPreviews() {
             const idx = Number(btn.dataset.imgIdx);
             if (!Number.isNaN(idx)) {
                 chatPendingImages.splice(idx, 1);
+                saveChatAttachmentDraft(currentSite && currentSite.slug);
                 renderChatAttachmentPreviews();
             }
         });
@@ -9872,6 +9880,7 @@ function renderChatAttachmentPreviews() {
             const idx = Number(btn.dataset.docIdx);
             if (!Number.isNaN(idx)) {
                 chatPendingDocs.splice(idx, 1);
+                saveChatAttachmentDraft(currentSite && currentSite.slug);
                 renderChatAttachmentPreviews();
             }
         });
@@ -9883,13 +9892,34 @@ function renderChatImagePreviews() {
     renderChatAttachmentPreviews();
 }
 
+function saveChatAttachmentDraft(slug) {
+    if (!slug) return;
+    if (!chatPendingImages.length && !chatPendingDocs.length) {
+        chatAttachmentDrafts.delete(slug);
+        return;
+    }
+    chatAttachmentDrafts.set(slug, {
+        images: chatPendingImages.slice(),
+        docs: chatPendingDocs.slice(),
+    });
+}
+
+function loadChatAttachmentDraft(slug) {
+    const draft = slug ? chatAttachmentDrafts.get(slug) : null;
+    chatPendingImages = draft && Array.isArray(draft.images) ? draft.images.slice() : [];
+    chatPendingDocs = draft && Array.isArray(draft.docs) ? draft.docs.slice() : [];
+    renderChatAttachmentPreviews();
+}
+
 function clearChatPendingImages() {
     chatPendingImages = [];
+    saveChatAttachmentDraft(currentSite && currentSite.slug);
     renderChatAttachmentPreviews();
 }
 
 function clearChatPendingDocs() {
     chatPendingDocs = [];
+    saveChatAttachmentDraft(currentSite && currentSite.slug);
     renderChatAttachmentPreviews();
 }
 
@@ -9991,20 +10021,27 @@ function fileToChatImage(file) {
 }
 
 async function addChatImagesFromFiles(fileList) {
+    const epoch = chatAttachmentEpoch;
     const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith("image/"));
     for (const f of files) {
+        if (epoch !== chatAttachmentEpoch) return;
         if (chatPendingImages.length >= CHAT_MAX_IMAGES) {
             showToast("Max " + CHAT_MAX_IMAGES + " images per message", true);
             break;
         }
         try {
             const img = await fileToChatImage(f);
+            if (epoch !== chatAttachmentEpoch) return;
             chatPendingImages.push(img);
         } catch (e) {
+            if (epoch !== chatAttachmentEpoch) return;
             showToast(e.message || "Could not attach image", true);
         }
     }
-    renderChatAttachmentPreviews();
+    if (epoch === chatAttachmentEpoch) {
+        saveChatAttachmentDraft(currentSite && currentSite.slug);
+        renderChatAttachmentPreviews();
+    }
 }
 
 function fileToChatDoc(file) {
@@ -10031,20 +10068,27 @@ function fileToChatDoc(file) {
 }
 
 async function addChatDocumentsFromFiles(fileList) {
+    const epoch = chatAttachmentEpoch;
     const files = Array.from(fileList || []).filter(f => !!docMimeFromFile(f));
     for (const f of files) {
+        if (epoch !== chatAttachmentEpoch) return;
         if (chatPendingDocs.length >= CHAT_MAX_DOCS) {
             showToast("Max " + CHAT_MAX_DOCS + " documents per message", true);
             break;
         }
         try {
             const doc = await fileToChatDoc(f);
+            if (epoch !== chatAttachmentEpoch) return;
             chatPendingDocs.push(doc);
         } catch (e) {
+            if (epoch !== chatAttachmentEpoch) return;
             showToast(e.message || "Could not attach document", true);
         }
     }
-    renderChatAttachmentPreviews();
+    if (epoch === chatAttachmentEpoch) {
+        saveChatAttachmentDraft(currentSite && currentSite.slug);
+        renderChatAttachmentPreviews();
+    }
 }
 
 /** Route picked files to image vs document attachment queues. */
@@ -10263,7 +10307,12 @@ const body = withChatThread({
             warnDocChannelIfNeeded(docs);
         }
         const result = await api("POST", "/sites/" + slug + "/chat", body);
-        if (!currentSite || currentSite.slug !== slug) return false;
+        if (!currentSite || currentSite.slug !== slug) {
+            if (!(result && result.queued) && (hasImages || hasDocs)) {
+                chatAttachmentDrafts.delete(slug);
+            }
+            return false;
+        }
         if (result && result.queued) {
             // Server busy — move the optimistic row back to pending text.
             removeOptimisticUser(optimisticUser.content);
@@ -10282,6 +10331,8 @@ const body = withChatThread({
             return false;
         }
         if (result && result.session_id) chatSessionId = result.session_id;
+        if (hasImages) clearChatPendingImages();
+        if (hasDocs) clearChatPendingDocs();
         return true;
     } catch (e) {
         if (!currentSite || currentSite.slug !== slug) return false;
@@ -10339,8 +10390,6 @@ async function sendChat(opts) {
     if ((!text && !images.length && !docs.length) || !currentSite) return;
     input.value = "";
     clearInputDraft(currentSite.slug);
-    clearChatPendingImages();
-    clearChatPendingDocs();
     await sendChatImmediate(text, { images, docs });
 }
 
