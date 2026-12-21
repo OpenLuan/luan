@@ -36,11 +36,11 @@ local TOOLS = {
     FIND_TOOL,
     {type = "function", ["function"] = {
         name = "file_history",
-        description = "List successful file-write history for the current site, newest first, with optional path filtering. Set include_details=true to return complete arguments and results for each operation. For the first page, omit before_id; for later pages, pass the positive next_before_id returned by the previous page.",
+        description = "List file-write history for the current site, newest first, with optional path filtering. Results use 0-based limit/offset pagination: offset defaults to 0, and next_offset gives the offset for the next page. Set include_details=true to return complete arguments and results for each operation.",
         parameters = {type = "object", properties = {
             include_details = {type = "boolean", description = "include complete operation arguments and results, default false"},
-            before_id = {type = "integer", description = "optional exclusive older-than id cursor. Omit this field for the first page; for subsequent pages, pass the positive next_before_id returned by the previous page. Do not use 0 or negative values."},
             limit = {type = "integer", description = "list page size, default 20, max 100"},
+            offset = {type = "integer", description = "0-based number of records to skip, default 0; use next_offset for the next page"},
             path = {type = "string", description = "optional exact original path argument filter"},
         }},
     }},

@@ -38,7 +38,8 @@ return function()
         local result=call("create_file",{path="notes/item.md",content=content})
         check(json.decode(result).ok,"real create succeeds")
         local listed=json.decode(call("file_history",{limit=1}))
-        check(#listed.entries==1 and listed.has_more and listed.next_before_id,"cursor pagination")
+        check(#listed.entries==1 and listed.has_more and listed.next_offset==1
+            and listed.offset==0,"offset pagination")
         local id=listed.entries[1].id
         check(listed.entries[1].arguments==nil and listed.entries[1].result==nil,"summary omits full payloads")
         local detail=json.decode(call("file_history",{include_details=true,path="notes/item.md",limit=1})).entries[1]
@@ -72,8 +73,9 @@ return function()
         check(#json.decode(call("file_history",{path="notes/item.md"})).entries==3,
             "optional path alone returns all writes for that file")
         check(#audit.query(base,uid,slug,{path="notes/item"}).entries==0,"path filter is exact, not prefix")
-        local older=audit.query(base,uid,slug,{before_id=id})
-        check(#older.entries==1 and older.entries[1].tool_name=="create_dir","exclusive cursor")
+        local older=audit.query(base,uid,slug,{offset=3,limit=1})
+        check(#older.entries==1 and older.entries[1].tool_name=="create_dir"
+            and not older.has_more and older.next_offset==nil,"offset pagination")
         call("create_file",{path="cross-thread.md",content="main content"})
         opts.thread_id="fork-history"
         call("create_file",{path="cross-thread.md",content="fork content"})
@@ -83,15 +85,13 @@ return function()
         opts.thread_id="main"
         check(#json.decode(call("file_history",{path="cross-thread.md"})).entries==2,
             "query caller thread never limits file history")
-        for _,args in ipairs({{limit=0},{limit=101},{include_details="true"},{path=123}}) do
+        for _,args in ipairs({{limit=0},{limit=101},{offset=-1},{offset=1.5},{include_details="true"},{path=123}}) do
             check(not pcall(audit.query,base,uid,slug,args),"invalid query rejected")
         end
-        local cursor_ok, cursor_err = pcall(audit.query,base,uid,slug,{before_id=-1})
-        check(not cursor_ok and tostring(cursor_err):find("omit before_id for the first page",1,true)
-            and tostring(cursor_err):find("positive next_before_id",1,true),
-            "invalid cursor gives pagination guidance")
+        local first=audit.query(base,uid,slug,{offset=0,limit=1})
+        check(first.offset==0 and first.entries[1].id==cross_thread[1].id,"zero offset accepted")
         local ch=chat.open_slug(base); ch:clear(); ch:close()
-        check(audit.query(base,uid,slug,{include_details=true,before_id=id+1,limit=1}).entries[1].result==result,
+        check(audit.query(base,uid,slug,{include_details=true,path="notes/item.md",offset=2,limit=1}).entries[1].result==result,
             "history survives message clear and connection reopen")
         local pending=audit.begin(base,uid,slug,"create_file",{path="pending",content="saved"},opts)
         check(audit.query(base,uid,slug,{path="pending",include_details=true}).entries[1].status=="pending",

@@ -45,7 +45,7 @@
             "Recorded arguments": "记录的调用参数",
             "Recorded result": "记录的返回值",
             "Pending record: the operation may or may not have completed.": "待完成记录：操作可能已完成，也可能未完成。",
-            "More records available. Next before_id": "还有更多记录，下一页 before_id",
+            "More records available. Next offset": "还有更多记录，下一页 offset",
             "For data-loss recovery only. This is an audit, not a backup.": "仅用于数据丢失后的回顾恢复。这是操作审计，不是备份。",
             "No file operations found.": "未找到文件操作记录。",
             "disabled must be boolean": "禁用状态必须为布尔值。",

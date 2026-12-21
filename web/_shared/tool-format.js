@@ -776,8 +776,8 @@ function formatFileHistoryResult(parsed, args) {
         return `<article class="tool-process-card"><header><strong>#${esc(row.id)} · ${esc(tr(labels[row.tool_name] || row.tool_name || "File operation"))}</strong><span class="tool-process-status is-${state}">${esc(tr(stateLabel))}</span></header><dl class="tool-bash-fields">${fieldHtml}</dl>${details}</article>`;
     }).join("");
     const filter = args && args.path ? `<p class="tool-process-note">${esc(tr("File"))}: ${esc(args.path)}</p>` : "";
-    const cursor = parsed.has_more ? `<p class="tool-process-note">${esc(tr("More records available. Next before_id"))}: ${esc(parsed.next_before_id)}</p>` : "";
-    return `<section class="tool-process-result"><h3>${esc(tr("File history"))} · ${rows.length}</h3><p class="tool-process-note">${esc(tr("For data-loss recovery only. This is an audit, not a backup."))}</p>${filter}${cards || `<p class="tool-process-note">${esc(tr("No file operations found."))}</p>`}${cursor}</section>`;
+    const offset = parsed.has_more ? `<p class="tool-process-note">${esc(tr("More records available. Next offset"))}: ${esc(parsed.next_offset)}</p>` : "";
+    return `<section class="tool-process-result"><h3>${esc(tr("File history"))} · ${rows.length}</h3><p class="tool-process-note">${esc(tr("For data-loss recovery only. This is an audit, not a backup."))}</p>${filter}${cards || `<p class="tool-process-note">${esc(tr("No file operations found."))}</p>`}${offset}</section>`;
 }
 
 function formatToolResultFull(content, toolName, argsStr) {

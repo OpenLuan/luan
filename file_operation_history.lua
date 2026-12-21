@@ -77,13 +77,11 @@ function M.finish(base, user_id, slug, id, result, failed)
     end)
 end
 
-local function integer(value, default, maximum, field)
+local function integer(value, default, maximum, field, minimum)
+    minimum = minimum or 1
     if value==nil then return default end
-    local valid = type(value)=="number" and value==value and value%1==0 and value>=1
+    local valid = type(value)=="number" and value==value and value%1==0 and value>=minimum
         and value<=maximum
-    if not valid and field=="before_id" then
-        error("invalid file_history before_id: omit before_id for the first page; for the next page, pass the positive next_before_id returned by the previous page", 0)
-    end
     assert(valid, "invalid file_history " .. field)
     return value
 end
@@ -92,23 +90,24 @@ function M.query(base, user_id, slug, args)
     assert(args.include_details==nil or type(args.include_details)=="boolean", "invalid file_history include_details")
     return with_db(base,function(db)
         local limit=integer(args.limit,20,100,"limit")
-        local before=integer(args.before_id,9007199254740991,9007199254740991,"before_id")
+        local offset=integer(args.offset,0,9007199254740991,"offset",0)
         assert(args.path==nil or type(args.path)=="string","invalid file_history path")
         local projection = args.include_details and "*" or [[id,thread_id,tool_name,tool_call_id,path,started_at,finished_at,status,
             length(CAST(arguments AS BLOB)) AS arguments_bytes,length(CAST(result AS BLOB)) AS result_bytes]]
-        local sql="SELECT " .. projection .. " FROM file_operation_history WHERE user_id=? AND slug=? AND id<?"
-        local values=table.pack(user_id,slug,before)
+        local sql="SELECT " .. projection .. " FROM file_operation_history WHERE user_id=? AND slug=?"
+        local values=table.pack(user_id,slug)
         if args.path~=nil then
             sql=sql .. " AND path=?"
             values.n=values.n+1; values[values.n]=args.path
         end
-        sql=sql .. " ORDER BY id DESC LIMIT ?"
+        sql=sql .. " ORDER BY id DESC LIMIT ? OFFSET ?"
         values.n=values.n+1; values[values.n]=limit+1
+        values.n=values.n+1; values[values.n]=offset
         local rows=statement(db,sql,values,true)
         local more=#rows>limit
         if more then table.remove(rows) end
-        return {ok=true,entries=rows,has_more=more,
-            next_before_id=more and rows[#rows].id or nil}
+        return {ok=true,entries=rows,limit=limit,offset=offset,has_more=more,
+            next_offset=more and offset+limit or nil}
     end)
 end
 
