@@ -735,6 +735,7 @@
             "Compact history before it reaches this many messages (leave empty for no limit)": "消息达到此数量前压缩历史记录（留空表示不限制）",
             "Optional reasoning effort sent to compatible OpenAI APIs": "发送给兼容 OpenAI API 的可选推理强度；具体值取决于 provider/model",
             "Optional reasoning effort for compatible OpenAI APIs; SAP AI Core Chat Completions only (not Claude deployments)": "兼容 OpenAI API 的可选推理强度；SAP AI Core 仅 Chat Completions 支持，Claude 部署不支持",
+            "Optional reasoning effort for compatible OpenAI APIs and Gemini thinking levels; SAP AI Core Chat Completions only (not Claude deployments)": "兼容 OpenAI API 和 Gemini 思考级别的可选推理强度；SAP AI Core 仅 Chat Completions 支持，Claude 部署不支持",
             "API Parameter Name": "API 参数名",
             "max_completion_tokens (default)": "max_completion_tokens（默认）",
             "max_tokens (legacy)": "max_tokens（旧版）",

@@ -738,7 +738,7 @@ function M.test_provider_connection(req, resp)
         {type = "function", ["function"] = {name = "test_tool", description = "A test tool", parameters = {type = "object", properties = json.object(), required = json.array()}}}
     })
     local noop = function() end
-    local result, err = call_ai_api_streaming_impl(test_config, messages, test_tools, noop, nil)
+    local result, err, _, usage = call_ai_api_streaming_impl(test_config, messages, test_tools, noop, nil)
 
     -- Update fail_count on persisted provider (only for group member tests)
     local prov_name = data.name
@@ -775,7 +775,7 @@ function M.test_provider_connection(req, resp)
     if result then
         content = result.content or result.text or ""
     end
-    local tokens = result and result.usage and result.usage.total_tokens or 0
+    local tokens = usage and usage.total_tokens or (result and result.usage and result.usage.total_tokens) or 0
 
     H.json_resp(resp, {ok = true, modality = "text", content = content, tokens = tokens})
 end

@@ -165,6 +165,12 @@ function M.build_request(config, messages, tools, stream, opts)
             maxOutputTokens = config.ai_max_tokens or 128000,
         },
     }
+    local reasoning_effort = opts.reasoning_effort
+    if reasoning_effort == "minimal" or reasoning_effort == "low"
+        or reasoning_effort == "medium" or reasoning_effort == "high"
+        or reasoning_effort == "xhigh" then
+        body.generationConfig.thinkingConfig = {thinkingLevel = string.upper(reasoning_effort)}
+    end
     if opts.temperature then body.generationConfig.temperature = opts.temperature end
     if opts.top_p then body.generationConfig.topP = opts.top_p end
     if system_instruction then

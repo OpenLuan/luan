@@ -400,6 +400,43 @@ gemini_provider.process_chunk("data: " .. json.encode(usage_fixture) .. "\n",mis
 local _,_,_,missing_stream=gemini_provider.build_response(missing_state)
 check("Gemini stream defaults absent cache and reasoning to zero",missing_stream.cached_tokens==0 and missing_stream.reasoning_tokens==0)
 
+local gemini_reasoning_config = {
+    ai_base_url = "https://generativelanguage.googleapis.com",
+    ai_api_key = "test",
+    ai_model = "gemini-4-hydrogen",
+    ai_max_tokens = 1024,
+    ai_request_options = {reasoning_effort = "high"},
+}
+local _, _, gemini_reasoning_body = gemini_provider.build_request(gemini_reasoning_config, {
+    {role = "user", content = "think"},
+}, nil, false, gemini_reasoning_config.ai_request_options)
+check("Gemini maps reasoning effort to thinking level",
+    gemini_reasoning_body and gemini_reasoning_body.generationConfig
+        and gemini_reasoning_body.generationConfig.thinkingConfig
+        and gemini_reasoning_body.generationConfig.thinkingConfig.thinkingLevel == "HIGH")
+gemini_reasoning_config.ai_request_options.reasoning_effort = "minimal"
+local _, _, gemini_minimal_body = gemini_provider.build_request(gemini_reasoning_config, {
+    {role = "user", content = "think"},
+}, nil, false, gemini_reasoning_config.ai_request_options)
+check("Gemini maps minimal reasoning to MINIMAL thinking level",
+    gemini_minimal_body and gemini_minimal_body.generationConfig
+        and gemini_minimal_body.generationConfig.thinkingConfig
+        and gemini_minimal_body.generationConfig.thinkingConfig.thinkingLevel == "MINIMAL")
+gemini_reasoning_config.ai_request_options.reasoning_effort = "xhigh"
+local _, _, gemini_xhigh_body = gemini_provider.build_request(gemini_reasoning_config, {
+    {role = "user", content = "think"},
+}, nil, false, gemini_reasoning_config.ai_request_options)
+check("Gemini maps xhigh reasoning to XHIGH thinking level",
+    gemini_xhigh_body and gemini_xhigh_body.generationConfig
+        and gemini_xhigh_body.generationConfig.thinkingConfig
+        and gemini_xhigh_body.generationConfig.thinkingConfig.thinkingLevel == "XHIGH")
+gemini_reasoning_config.ai_request_options.reasoning_effort = "none"
+local _, _, gemini_no_reasoning_body = gemini_provider.build_request(gemini_reasoning_config, {
+    {role = "user", content = "think"},
+}, nil, false, gemini_reasoning_config.ai_request_options)
+check("Gemini omits unsupported reasoning effort values",
+    gemini_no_reasoning_body and gemini_no_reasoning_body.generationConfig.thinkingConfig == nil)
+
 local upstream_state=gemini_provider.new_state()
 gemini_provider.process_chunk("data: " .. json.encode(gemini_call_fixture("upstream-unique")) .. "\n",upstream_state)
 local upstream_msg=gemini_provider.build_response(upstream_state)

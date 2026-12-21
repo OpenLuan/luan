@@ -11688,6 +11688,48 @@ function applyProviderReasoningSummary(provider) {
     }
 }
 
+function providerReasoningOptions(type, isSapClaude) {
+    if (type === "gemini") {
+        return [
+            {value: "minimal", label: "Minimum reasoning"},
+            {value: "low", label: "Low reasoning"},
+            {value: "medium", label: "Medium reasoning"},
+            {value: "high", label: "High reasoning"},
+            {value: "xhigh", label: "Very high reasoning"},
+        ];
+    }
+    if (type === "openai" || type === "openai-responses" || type === "grok-console"
+        || type === "github-copilot" || (type === "sap_ai_core" && !isSapClaude)) {
+        return [
+            {value: "none", label: "No additional reasoning"},
+            {value: "minimal", label: "Minimum reasoning"},
+            {value: "low", label: "Low reasoning"},
+            {value: "medium", label: "Medium reasoning"},
+            {value: "high", label: "High reasoning"},
+            {value: "xhigh", label: "Very high reasoning"},
+            {value: "max", label: "Maximum reasoning"},
+        ];
+    }
+    return [];
+}
+
+function updateProviderReasoningOptions(type, isSapClaude) {
+    const select = document.getElementById("prov-reasoning-effort");
+    if (!select) return;
+    const current = select.value;
+    const options = [{value: "", label: "Auto"}, ...providerReasoningOptions(type, isSapClaude)];
+    select.replaceChildren(...options.map(option => {
+        const node = new Option(option.label, option.value);
+        if (window.LuanI18n && typeof LuanI18n.t === "function") {
+            node.textContent = LuanI18n.t(option.label);
+        }
+        return node;
+    }));
+    select.value = options.some(option => option.value === current) ? current : "";
+    select.dataset.unsupportedForModel = options.some(option => option.value === current)
+        ? "false" : "true";
+}
+
 function updateProviderDialogFields(typeChanged) {
     const type = document.getElementById("prov-type").value;
     const isSAP = type === "sap_ai_core";
@@ -11726,13 +11768,11 @@ function updateProviderDialogFields(typeChanged) {
     const reasoningRow = document.getElementById("prov-reasoning-effort").closest(".provider-row");
     const sapModel = document.getElementById("prov-model").value.trim().toLowerCase();
     const isSapClaude = isSAP && (sapModel.startsWith("anthropic--") || sapModel.startsWith("claude-"));
-    reasoningRow.classList.toggle("hidden", isGroup || isSapClaude);
+    const reasoningOptions = providerReasoningOptions(type, isSapClaude);
+    updateProviderReasoningOptions(type, isSapClaude);
+    reasoningRow.classList.toggle("hidden", isGroup || reasoningOptions.length === 0);
     const reasoningSelect = document.getElementById("prov-reasoning-effort");
-    if (reasoningSelect) {
-        const wasUnsupported = reasoningSelect.dataset.unsupportedForModel === "true";
-        if (wasUnsupported && !isSapClaude) reasoningSelect.value = "";
-        reasoningSelect.dataset.unsupportedForModel = isSapClaude ? "true" : "false";
-    }
+    if (reasoningSelect && reasoningOptions.length === 0) reasoningSelect.value = "";
     const summarySelect = document.getElementById("prov-reasoning-summary");
     const summarySupported = providerSupportsReasoningSummary();
     summarySelect.disabled = !summarySupported;

@@ -331,6 +331,11 @@ local function call_once(config, messages, tools, send_event, is_stopped, attemp
     local ai_opts = {}
     if config.ai_temperature then ai_opts.temperature = config.ai_temperature end
     if config.ai_top_p then ai_opts.top_p = config.ai_top_p end
+    local request_options = type(config.ai_request_options) == "table" and config.ai_request_options or nil
+    local client_options = type(config.ai_opts) == "table" and config.ai_opts or nil
+    local reasoning_effort = (request_options and request_options.reasoning_effort)
+        or (client_options and client_options.reasoning_effort)
+    if reasoning_effort then ai_opts.reasoning_effort = reasoning_effort end
     local url, headers, body_tbl, build_err = adapter.build_request(config, messages, tools, true, ai_opts)
     if build_err then
         return nil, TERMINAL_ERROR_PREFIX .. build_err
