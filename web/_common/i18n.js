@@ -1058,6 +1058,7 @@
             // ── Chat Auto-Hook ────────────────────────────────────────────
             "Auto-Hook": "自动钩子",
             "Configure": "配置",
+            "Configure Auto-Hook": "配置自动钩子",
             "Completion word": "完成词",
             "(matched when the reply equals it, ignoring punctuation and spaces)": "（回复等于此词即算完成，忽略标点与空格）",
             "Auto-send text": "自动发送文字",

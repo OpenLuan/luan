@@ -10531,6 +10531,8 @@ async function loadAutoHook() {
 function renderAutoHook(cfg) {
     const el = document.getElementById("chat-auto-hook");
     if (!el) return;
+    const toggle = document.getElementById("ah-toggle");
+    if (toggle) toggle.classList.toggle("is-enabled", !!cfg.enabled);
     const enabled = document.getElementById("ah-enabled");
     const summary = document.getElementById("ah-summary");
     if (enabled) enabled.checked = cfg.enabled;
@@ -10603,8 +10605,6 @@ function initAutoHook() {
     const body = document.getElementById("ah-body");
     const toggle = document.getElementById("ah-toggle");
     if (toggle) toggle.onclick = () => body.classList.toggle("hidden");
-    const enabled = document.getElementById("ah-enabled");
-    if (enabled) enabled.onchange = saveAutoHook;
     const save = document.getElementById("ah-save");
     if (save) save.onclick = saveAutoHook;
     const cancel = document.getElementById("ah-cancel");

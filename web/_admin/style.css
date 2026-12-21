@@ -3365,17 +3365,24 @@ dialog input {
 }
 
 .chat-auto-hook {
-    flex-shrink: 0;
-    border-top: 1px solid #e5e7eb;
-    background: #fafafa;
-    padding: 6px 12px;
+    position: relative;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    box-sizing: border-box;
+    border: 0;
+    background: transparent;
+    padding: 0;
     font-size: 12px;
 }
 .chat-auto-hook.hidden { display: none; }
 .chat-auto-hook-head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    width: 36px;
+    height: 36px;
+    gap: 0;
 }
 .chat-auto-hook-toggle {
     display: inline-flex;
@@ -3385,29 +3392,57 @@ dialog input {
     color: #374151;
     cursor: pointer;
 }
+.chat-auto-hook-body .chat-auto-hook-toggle {
+    width: auto;
+    height: auto;
+    font-size: 12px;
+}
+.chat-auto-hook-toggle input {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    flex: 0 0 auto;
+}
 .chat-auto-hook-summary {
-    flex: 1;
-    color: #6b7280;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
 }
 .chat-auto-hook-edit {
-    border: none;
-    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    background: #f5f5f7;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 13px;
     color: #6b7280;
-    padding: 2px 4px;
+    padding: 0;
+    width: 36px;
+    height: 36px;
 }
-.chat-auto-hook-edit:hover { color: #2563eb; }
+.chat-auto-hook-edit:hover { color: #2563eb; background: #e8e8ee; }
+.chat-auto-hook-edit.is-enabled {
+    color: #1d4ed8;
+    border-color: #93c5fd;
+    background: #dbeafe;
+}
+.chat-auto-hook-edit.is-enabled:hover { background: #bfdbfe; }
 .chat-auto-hook-body {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    z-index: 30;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed #e5e7eb;
+    width: min(320px, calc(100vw - 24px));
+    box-sizing: border-box;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .14);
 }
 .chat-auto-hook-body.hidden { display: none; }
 
@@ -3470,7 +3505,7 @@ dialog input {
     min-height: 80px;
     height: 120px;
     flex-shrink: 0;
-    overflow: hidden;
+    overflow: visible;
     align-items: stretch;
     transition: background .15s;
 }
@@ -3495,10 +3530,18 @@ dialog input {
 }
 #upload-progress.hidden { display: none; }
 
-#chat-attach-col {
+#chat-tool-col {
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: space-between;
+    flex: 0 0 36px;
+    width: 36px;
+    min-height: 0;
+}
+
+#chat-attach-col {
+    display: flex;
+    align-items: flex-end;
     flex-shrink: 0;
 }
 
