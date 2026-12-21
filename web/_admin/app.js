@@ -6657,8 +6657,6 @@ function renderChat() {
             const c = usage.completion_tokens || 0;
             const cached = usage.cached_tokens || usage.cache_read_input_tokens || 0;
             const cacheCreated = usage.cache_creation_tokens || usage.cache_creation_input_tokens || 0;
-            const copilotNanoAiu = Number(usage.raw_stats && usage.raw_stats.copilot_usage
-                && usage.raw_stats.copilot_usage.total_nano_aiu);
             const time = typeof formatChatMsgTime === "function" ? formatChatMsgTime(msg.created_at) : "";
             let text = time ? time + " " : "";
             if (msg.model) text += "· " + String(msg.model) + " ";
@@ -6674,13 +6672,12 @@ function renderChat() {
                 const speed = tokPerSecond >= 1000 ? fmt(tokPerSecond) : tokPerSecond.toFixed(1);
                 text += " · " + speed + " tok/s";
             }
-            // Cost is the model-price USD estimate; Copilot AIU is shown alongside it.
-            if (typeof formatChatMsgCost === "function") {
+            const copilotAiu = typeof chatMsgCopilotAiu === "function" ? chatMsgCopilotAiu(usage) : null;
+            if (copilotAiu != null) {
+                text += " · " + copilotAiu.toFixed(6) + " " + (typeof tr === "function" ? tr("AIU") : "AIU");
+            } else if (typeof formatChatMsgCost === "function") {
                 const costText = formatChatMsgCost(usage.cost);
                 if (costText) text += " · " + costText;
-            }
-            if (Number.isFinite(copilotNanoAiu) && copilotNanoAiu >= 0) {
-                text += " · " + (copilotNanoAiu / 1000000000).toFixed(6) + " AIU";
             }
             got.el.textContent = "";
             const cacheParts = [];

@@ -3796,10 +3796,11 @@ function renderMessages() {
                 const speed = tokPerSecond >= 1000 ? fmt(tokPerSecond) : tokPerSecond.toFixed(1);
                 text += " · " + speed + " tok/s";
             }
-            // Cost is persisted on the usage row (fold_history_usage keeps it) but the
-            // inline summary used to omit it; append it so the row matches the info
-            // popover instead of only showing it behind the ℹ button.
-            if (typeof formatChatMsgCost === "function") {
+            const copilotAiu = typeof chatMsgCopilotAiu === "function" ? chatMsgCopilotAiu(usage) : null;
+            if (copilotAiu != null) {
+                text += " · " + copilotAiu.toFixed(6) + " "
+                    + (window.LuanI18n ? window.LuanI18n.t("AIU") : "AIU");
+            } else if (typeof formatChatMsgCost === "function") {
                 const costText = formatChatMsgCost(usage.cost);
                 if (costText) text += " · " + costText;
             }

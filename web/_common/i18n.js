@@ -3,8 +3,9 @@
     const SUPPORTED = ["system", "en", "zh-Hans"];
 
     const translations = {
-        "en": {"Reasoning summary: None": "None", "disabled must be boolean": "Disabled must be a boolean.", "Refresh Copilot quota": "Refresh Copilot quota", "unlimited": "unlimited", "remaining": "remaining", "used": "used", "Plan": "Plan", "Quota response received; no displayable balance fields": "Quota response received; no displayable balance fields", "Enter a provider Name first": "Enter a provider Name first", "Refreshing Copilot quota…": "Refreshing Copilot quota…", "Quota refresh failed: ": "Quota refresh failed: "},
+        "en": {"Reasoning summary: None": "None", "disabled must be boolean": "Disabled must be a boolean.", "AIU": "AIU", "Refresh Copilot quota": "Refresh Copilot quota", "unlimited": "unlimited", "remaining": "remaining", "used": "used", "Plan": "Plan", "Quota response received; no displayable balance fields": "Quota response received; no displayable balance fields", "Enter a provider Name first": "Enter a provider Name first", "Refreshing Copilot quota…": "Refreshing Copilot quota…", "Quota refresh failed: ": "Quota refresh failed: "},
         "zh-Hans": {
+            "AIU": "AIU",
             "Disconnect": "断开连接",
             "Refresh Copilot quota": "刷新 Copilot 配额",
             "unlimited": "不限",

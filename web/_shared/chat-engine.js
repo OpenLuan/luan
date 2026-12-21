@@ -667,6 +667,12 @@ function formatChatMsgCost(v) {
     return Number.isFinite(n) ? n.toFixed(5) : "";
 }
 
+function chatMsgCopilotAiu(usage) {
+    const value = Number(usage && usage.raw_stats && usage.raw_stats.copilot_usage
+        && usage.raw_stats.copilot_usage.total_nano_aiu);
+    return Number.isFinite(value) && value >= 0 ? value / 1000000000 : null;
+}
+
 function chatMsgInfoPopoverHtml(usage, model, timeText) {
     const escH = (s) => String(s == null ? "" : s)
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -674,6 +680,7 @@ function chatMsgInfoPopoverHtml(usage, model, timeText) {
     // Non-integer numbers → one decimal place (tok/s, ttft_s, ...).
     const fmtNum = (v) => (typeof v === "number" && !Number.isInteger(v)) ? v.toFixed(1) : String(v);
     const fmtCost = formatChatMsgCost;
+    const copilotAiu = chatMsgCopilotAiu(usage);
     let html = "";
     if (model) html += `<h4>${escH(model)}</h4>`;
     if (timeText) html += `<div style="opacity:.5;margin-bottom:6px">${escH(timeText)}</div>`;
@@ -681,12 +688,15 @@ function chatMsgInfoPopoverHtml(usage, model, timeText) {
         ["prompt", usage.prompt_tokens, fmt], ["completion", usage.completion_tokens, fmt],
         ["total", usage.total_tokens, fmt], ["cached", usage.cached_tokens, fmt],
         ["reasoning", usage.reasoning_tokens, fmt], ["cache created", usage.cache_creation_tokens, fmt],
-        ["cost", usage.cost, fmtCost],
-    ].filter(r => r[1] != null);
-    if (usageRows.length) {
+    ];
+    if (copilotAiu != null) usageRows.push(["AIU", copilotAiu.toFixed(6), String]);
+    else usageRows.push(["cost", usage.cost, fmtCost]);
+    const filteredUsageRows = usageRows.filter(r => r[1] != null);
+    if (filteredUsageRows.length) {
         html += "<table>";
-        for (const r of usageRows) {
-            const label = r[0] === "cost" && typeof tr === "function" ? tr("Cost") : r[0];
+        for (const r of filteredUsageRows) {
+            const label = r[0] === "cost" && typeof tr === "function" ? tr("Cost")
+                : r[0] === "AIU" && typeof tr === "function" ? tr("AIU") : r[0];
             html += `<tr><td class="k">${escH(label)}</td><td class="v">${escH(r[2](r[1]))}</td></tr>`;
         }
         html += "</table>";
