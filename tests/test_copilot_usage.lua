@@ -1,6 +1,7 @@
 -- github-copilot chat/completions usage: cache_write lives only in the
 -- sibling copilot_usage.token_details; it must reach cache_creation_tokens.
 local copilot = require "providers.github-copilot"
+local responses = require "providers.openai-responses"
 local json = require "fan.json"
 local function json_arr() return json.array() end
 
@@ -38,6 +39,28 @@ assert(usage.cache_creation_tokens == 231036, "cache_write from copilot_usage mu
 assert(usage.raw_stats and usage.raw_stats.copilot_usage
     and usage.raw_stats.copilot_usage.total_nano_aiu == 121524380000,
     "copilot AIU diagnostics should be attached")
+
+-- Responses mode keeps Copilot's extension usage from response.completed.
+local rs = copilot.new_state({ ai_copilot_api_mode = "responses" })
+copilot.process_chunk(table.concat({
+    sse({ type = "response.output_text.delta", delta = "hello" }),
+    sse({ type = "response.completed", response = {
+        model = "gpt-4o", usage = { input_tokens = 3, output_tokens = 2, cost = 0.42 },
+        copilot_usage = { total_nano_aiu = 342088000 },
+    } }),
+}), rs)
+local rm, re, rf, ru = copilot.build_response(rs)
+assert(not re and rm.content == "hello" and rf == "stop", "Responses response should complete")
+assert(ru.raw_stats and ru.raw_stats.copilot_usage.total_nano_aiu == 342088000,
+    "Responses Copilot AIU diagnostics should be attached")
+assert(ru.cost == 0.42, "explicit model-price cost must remain alongside AIU")
+
+local rs2 = responses.new_state()
+responses.process_chunk(sse({ type = "response.completed", copilot_usage = {
+    total_nano_aiu = 1000000000,
+}, response = { usage = { input_tokens = 1, output_tokens = 1 } } }), rs2)
+assert(rs2.copilot_usage.total_nano_aiu == 1000000000,
+    "top-level Responses Copilot usage should be retained")
 
 local parsed = copilot.parse_copilot_usage(nil)
 assert(parsed == nil, "missing copilot_usage is ignored")

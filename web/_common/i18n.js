@@ -3,9 +3,18 @@
     const SUPPORTED = ["system", "en", "zh-Hans"];
 
     const translations = {
-        "en": {"Reasoning summary: None": "None", "disabled must be boolean": "Disabled must be a boolean."},
+        "en": {"Reasoning summary: None": "None", "disabled must be boolean": "Disabled must be a boolean.", "Refresh Copilot quota": "Refresh Copilot quota", "unlimited": "unlimited", "remaining": "remaining", "used": "used", "Plan": "Plan", "Quota response received; no displayable balance fields": "Quota response received; no displayable balance fields", "Enter a provider Name first": "Enter a provider Name first", "Refreshing Copilot quota…": "Refreshing Copilot quota…", "Quota refresh failed: ": "Quota refresh failed: "},
         "zh-Hans": {
             "Disconnect": "断开连接",
+            "Refresh Copilot quota": "刷新 Copilot 配额",
+            "unlimited": "不限",
+            "remaining": "剩余",
+            "used": "已使用",
+            "Plan": "计划",
+            "Quota response received; no displayable balance fields": "已收到配额响应，但没有可显示的余额字段",
+            "Enter a provider Name first": "请先填写 provider 名称",
+            "Refreshing Copilot quota…": "正在刷新 Copilot 配额…",
+            "Quota refresh failed: ": "配额刷新失败：",
             "Disconnect SSH session?": "断开 SSH 会话？",
             "Disconnect this SSH session? Detached remote tasks may continue running.": "断开此 SSH 会话？已脱离会话的远程任务可能仍在运行。",
             "Site created, but sidebar layout could not be saved": "站点已创建，但侧栏布局保存失败",

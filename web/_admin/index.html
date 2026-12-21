@@ -1070,6 +1070,7 @@
             <fieldset class="provider-section hidden" id="prov-auth-copilot">
                 <legend>GitHub Copilot Authentication</legend>
                 <div id="copilot-auth-status" class="copilot-auth-status">Loading…</div>
+                <div id="copilot-quota-status" class="copilot-quota-status" role="status" aria-live="polite"></div>
                 <div id="copilot-auth-pending" class="copilot-auth-pending hidden">
                     <ol class="copilot-steps">
                         <li>
@@ -1090,6 +1091,7 @@
                     <button type="button" id="btn-copilot-login">Sign in to GitHub</button>
                     <button type="button" id="btn-copilot-logout" class="btn-small">Sign out</button>
                     <button type="button" id="btn-copilot-refresh" class="btn-small">Refresh status</button>
+                    <button type="button" id="btn-copilot-quota" class="btn-small" data-i18n="Refresh Copilot quota">Refresh Copilot quota</button>
                 </div>
                 <label>API Mode<select id="prov-copilot-api">
                     <option value="responses">Responses API (/responses)</option>

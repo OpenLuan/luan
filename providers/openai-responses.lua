@@ -420,7 +420,9 @@ local function process_sse_event(payload, state, events)
 
     elseif etype == "response.completed" then
         local resp = chunk.response
+        if type(chunk.copilot_usage) == "table" then state.copilot_usage = chunk.copilot_usage end
         if type(resp) == "table" then
+            if type(resp.copilot_usage) == "table" then state.copilot_usage = resp.copilot_usage end
             if type(resp.model) == "string" and not state.model then
                 state.model = resp.model
             end
@@ -437,8 +439,10 @@ local function process_sse_event(payload, state, events)
 
     elseif etype == "response.incomplete" then
         local resp = chunk.response
-        if type(resp) == "table" and type(resp.usage) == "table" then
-            state.usage = resp.usage
+        if type(chunk.copilot_usage) == "table" then state.copilot_usage = chunk.copilot_usage end
+        if type(resp) == "table" then
+            if type(resp.copilot_usage) == "table" then state.copilot_usage = resp.copilot_usage end
+            if type(resp.usage) == "table" then state.usage = resp.usage end
         end
         local details = chunk.response and chunk.response.incomplete_details
         if type(details) == "table" and details.reason == "max_output_tokens" then

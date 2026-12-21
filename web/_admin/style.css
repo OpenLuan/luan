@@ -1,3 +1,11 @@
+.copilot-quota-status {
+    min-height: 18px;
+    margin: 6px 0 8px;
+    color: #667085;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {

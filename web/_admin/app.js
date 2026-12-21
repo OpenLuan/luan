@@ -6653,6 +6653,8 @@ function renderChat() {
             const c = usage.completion_tokens || 0;
             const cached = usage.cached_tokens || usage.cache_read_input_tokens || 0;
             const cacheCreated = usage.cache_creation_tokens || usage.cache_creation_input_tokens || 0;
+            const copilotNanoAiu = Number(usage.raw_stats && usage.raw_stats.copilot_usage
+                && usage.raw_stats.copilot_usage.total_nano_aiu);
             const time = typeof formatChatMsgTime === "function" ? formatChatMsgTime(msg.created_at) : "";
             let text = time ? time + " " : "";
             if (msg.model) text += "· " + String(msg.model) + " ";
@@ -6668,12 +6670,13 @@ function renderChat() {
                 const speed = tokPerSecond >= 1000 ? fmt(tokPerSecond) : tokPerSecond.toFixed(1);
                 text += " · " + speed + " tok/s";
             }
-            // Cost is persisted on the usage row (fold_history_usage keeps it) but the
-            // inline summary used to omit it; append it so the row matches the info
-            // popover instead of only showing it behind the ℹ button.
+            // Cost is the model-price USD estimate; Copilot AIU is shown alongside it.
             if (typeof formatChatMsgCost === "function") {
                 const costText = formatChatMsgCost(usage.cost);
                 if (costText) text += " · " + costText;
+            }
+            if (Number.isFinite(copilotNanoAiu) && copilotNanoAiu >= 0) {
+                text += " · " + (copilotNanoAiu / 1000000000).toFixed(6) + " AIU";
             }
             got.el.textContent = "";
             const cacheParts = [];
@@ -12072,6 +12075,59 @@ function schedulePoll(ms) {
     copilotPollTimer = setTimeout(pollCopilotOnce, ms);
 }
 
+function renderCopilotQuota(data) {
+    const el = document.getElementById("copilot-quota-status");
+    if (!el) return;
+    if (!data) { el.textContent = ""; return; }
+    const snapshots = data.quota_snapshots && typeof data.quota_snapshots === "object"
+        ? data.quota_snapshots : {};
+    const parts = [];
+    Object.entries(snapshots).forEach(([name, value]) => {
+        if (!value || typeof value !== "object") return;
+        const label = name.replace(/_/g, " ");
+        const remaining = Number(value.remaining);
+        const entitlement = Number(value.entitlement);
+        const used = Number(value.used);
+        if (value.unlimited === true) {
+            parts.push(label + ": " + tr("unlimited"));
+        } else if (Number.isFinite(remaining) && Number.isFinite(entitlement) && entitlement > 0) {
+            parts.push(label + ": " + remaining.toLocaleString() + " / " + entitlement.toLocaleString() + " " + tr("remaining"));
+        } else if (Number.isFinite(remaining)) {
+            parts.push(label + ": " + remaining.toLocaleString() + " " + tr("remaining"));
+        } else if (Number.isFinite(used)) {
+            parts.push(label + ": " + used.toLocaleString() + " " + tr("used"));
+        }
+    });
+    if (data.copilot_plan) parts.unshift(tr("Plan") + ": " + String(data.copilot_plan));
+    el.textContent = parts.length ? parts.join(" · ") : tr("Quota response received; no displayable balance fields");
+}
+
+async function refreshCopilotQuota() {
+    const args = copilotCurrentArgs();
+    const { id, name, scope } = args;
+    const btn = document.getElementById("btn-copilot-quota");
+    const el = document.getElementById("copilot-quota-status");
+    if (!id && !name) {
+        if (el) el.textContent = tr("Enter a provider Name first");
+        return;
+    }
+    if (btn) { btn.disabled = true; btn.classList.add("is-loading"); }
+    if (el) el.textContent = tr("Refreshing Copilot quota…");
+    try {
+        const params = new URLSearchParams({ scope });
+        if (id) params.set("provider_id", id);
+        if (name) params.set("provider_name", name);
+        const res = await copilotFetch("/_api/copilot/quota?" + params.toString(), {credentials: "same-origin"});
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        renderCopilotQuota(data);
+    } catch (e) {
+        if (el) el.textContent = tr("Quota refresh failed: ") + e.message;
+    } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove("is-loading"); }
+    }
+}
+
 async function pollCopilotOnce() {
     copilotPollTimer = null;
     const args = copilotCurrentArgs();
@@ -12176,9 +12232,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const lb = document.getElementById("btn-copilot-login");
     const out = document.getElementById("btn-copilot-logout");
     const rf = document.getElementById("btn-copilot-refresh");
+    const rq = document.getElementById("btn-copilot-quota");
     if (lb) lb.addEventListener("click", copilotLogin);
     if (out) out.addEventListener("click", copilotLogout);
     if (rf) rf.addEventListener("click", refreshCopilotStatus);
+    if (rq) rq.addEventListener("click", refreshCopilotQuota);
     const copy = document.getElementById("btn-copilot-copy-code");
     if (copy) copy.addEventListener("click", async () => {
         const code = document.getElementById("copilot-user-code")?.textContent || "";

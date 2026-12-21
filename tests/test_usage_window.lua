@@ -20,6 +20,23 @@ return function()
     assert(total.api_calls == 2, "API call count must accumulate")
     assert(math.abs(total.cost - 0.3) < 1e-12, "billable cost must accumulate")
 
+    -- Copilot AIU is separate from USD pricing; Copilot still uses model pricing.
+    local copilot_total = {prompt_tokens = 0, completion_tokens = 0, total_tokens = 0}
+    local copilot_iter = {
+        prompt_tokens = 9644, completion_tokens = 12, total_tokens = 9656,
+        cached_tokens = 9622, cache_creation_tokens = 19,
+        raw_stats = {copilot_usage = {total_nano_aiu = 10489500}},
+    }
+    local copilot_meta = {provider = "copilot", model = "gpt-6-luna"}
+    local expected_copilot_cost = require("model_pricing").cost(
+        copilot_meta.provider, copilot_meta.model, copilot_iter)
+    assert(expected_copilot_cost ~= nil, "Copilot test model price must be configured")
+    flush.accumulate_iter_usage(copilot_total, copilot_iter, copilot_meta)
+    assert(copilot_iter.cost == expected_copilot_cost,
+        "Copilot cost must come from model pricing, not AIU")
+    assert(copilot_total.cost == expected_copilot_cost,
+        "Copilot aggregate cost must retain model pricing")
+
     -- Final accounting must consume billed totals, never latest-window counters.
     local original_buffer = flush.get_token_usage_buf()
     flush.set_token_usage_buf({})

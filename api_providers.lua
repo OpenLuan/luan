@@ -238,6 +238,25 @@ function Cop.status(req, resp)
     H.json_resp(resp, out)
 end
 
+function Cop.quota(req, resp)
+    local user = require_login(req, resp); if not user then return end
+    local id = req.params and req.params.provider_id
+    local name = req.params and req.params.provider_name
+    if (not id or id == "") and (not name or name == "") then
+        return H.error_resp(resp, 400, "provider_id or provider_name query parameter is required")
+    end
+    local scope = req.params and req.params.scope == "global" and "global" or "user"
+    if scope == "global" and user.role ~= "root" then
+        return H.error_resp(resp, 403, "root required for global providers")
+    end
+    local provider, err = Cop.find_provider(user.id, scope, {id = id, name = name})
+    if not provider then return H.error_resp(resp, 404, err or "provider not found") end
+    local copilot = providers_mod.get("github-copilot")
+    local data, quota_err = copilot.fetch_quota(provider.oauth_token)
+    if not data then return H.error_resp(resp, 502, quota_err or "failed to fetch Copilot quota") end
+    H.json_resp(resp, data)
+end
+
 function Cop.logout(req, resp)
     local user = require_login(req, resp); if not user then return end
     local sel, scope, key = Cop.get_args(req, resp); if not sel then return end
@@ -1009,6 +1028,10 @@ end
 
 function M.copilot_status(req, resp)
     return Cop.status(req, resp)
+end
+
+function M.copilot_quota(req, resp)
+    return Cop.quota(req, resp)
 end
 
 function M.copilot_logout(req, resp)

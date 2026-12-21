@@ -524,6 +524,7 @@ local function api_scope_for(resource, method)
         instruction_usage = "usage:read", model_prices = "pricing:read", model_prices_export = "pricing:read",
         site_agent_stats = "usage:read", site_agent_stats_model = "usage:read",
         config_providers = "providers:read", config_mcp_servers = "providers:read",
+        copilot_quota = "providers:read",
         service_connections = "providers:read", service_connection = "providers:read",
         global_process_list = "process:read", global_process_get = "process:read", global_process_log = "process:read",
         llm_traces = "llm_traces:read", llm_trace = "llm_traces:read",
@@ -1993,6 +1994,8 @@ local function onGet(req, resp)
         return ProcessManagerApi.download_log(req, resp, slug, file_path)
     elseif resource == "copilot_status" then
         return Providers.copilot_status(req, resp)
+    elseif resource == "copilot_quota" then
+        return Providers.copilot_quota(req, resp)
     elseif resource == "site_memory" then
         return MemoryApi.list_site_memory(req, resp, slug)
     elseif resource == "site_memory_item" then

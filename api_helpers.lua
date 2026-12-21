@@ -968,6 +968,7 @@ function M.parse_api_path(path)
     if rest == "copilot/device_code" then return "copilot_device_code" end
     if rest == "copilot/poll" then return "copilot_poll" end
     if rest == "copilot/status" then return "copilot_status" end
+    if rest == "copilot/quota" then return "copilot_quota" end
     if rest == "copilot/logout" then return "copilot_logout" end
     if rest == "copilot/discard" then return "copilot_discard" end
 

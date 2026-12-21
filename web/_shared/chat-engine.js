@@ -593,6 +593,13 @@ function formatChatMsgTime(ts) {
         "border-radius:6px;background:rgba(0,0,0,.28);max-height:320px;overflow:auto;font-size:11px;line-height:1.45}";
     (document.head || document.documentElement).appendChild(st);
     document.addEventListener("click", () => closeChatMsgInfoPops());
+    document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closeChatMsgInfoPops();
+        }
+    }, true);
 })();
 
 const CHAT_MSG_INFO_KEYS = [

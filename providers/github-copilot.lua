@@ -31,6 +31,7 @@ local SCOPE = "read:user"
 local DEVICE_CODE_URL = "https://github.com/login/device/code"
 local OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token"
 local COPILOT_TOKEN_URL = "https://api.github.com/copilot_internal/v2/token"
+local COPILOT_QUOTA_URL = "https://api.github.com/copilot_internal/user"
 local DEFAULT_BASE_URL = "https://api.githubcopilot.com"
 
 local TOKEN_REFRESH_MARGIN = 300   -- refresh 5 min before expiry
@@ -299,6 +300,37 @@ end
 local EDITOR_VERSION = "vscode/1.104.0"
 local EDITOR_PLUGIN_VERSION = "copilot-chat/0.31.0"
 local GITHUB_API_VERSION = "2025-05-01"
+
+-- Fetch the current Copilot plan/quota snapshot using the GitHub OAuth token.
+-- This is an internal GitHub API and may change independently of the chat API.
+function M.fetch_quota(oauth_token)
+    if not oauth_token or oauth_token == "" then return nil, "Not authorized — sign in to GitHub first" end
+    local r = http.get({
+        url = COPILOT_QUOTA_URL,
+        headers = {
+            ["Authorization"] = "Bearer " .. oauth_token,
+            ["Accept"] = "application/json",
+            ["User-Agent"] = "GitHubCopilotChat/0.31.0",
+            ["Editor-Version"] = EDITOR_VERSION,
+            ["Editor-Plugin-Version"] = EDITOR_PLUGIN_VERSION,
+            ["X-GitHub-Api-Version"] = GITHUB_API_VERSION,
+        },
+        timeout = 15,
+        ssl_verifypeer = SSL_SKIP_VERIFY,
+    })
+    if r.error then return nil, "Copilot quota request failed: " .. tostring(r.error) end
+    if r.responseCode ~= 200 then
+        if r.responseCode == 401 then
+            return nil, "OAuth token expired; please re-authorize"
+        end
+        return nil, "Copilot quota API HTTP " .. tostring(r.responseCode)
+    end
+    local ok, data = pcall(json.decode, r.body or "")
+    if not ok or type(data) ~= "table" then
+        return nil, "Invalid Copilot quota response"
+    end
+    return data, nil
+end
 
 local function new_request_id()
     local t = {}
@@ -625,7 +657,7 @@ local function apply_copilot_usage(usage, cu)
     if parsed.cache_read and (not usage.cached_tokens or usage.cached_tokens == 0) then
         usage.cached_tokens = parsed.cache_read
     end
-    -- AIU is Copilot's own billing unit (not USD): expose it as diagnostics only.
+    -- AIU is Copilot's own billing unit (not USD): expose it as diagnostics.
     usage.raw_stats = usage.raw_stats or {}
     usage.raw_stats.copilot_usage = parsed
     return usage
@@ -634,9 +666,10 @@ end
 function M.build_response(state)
     local backend = state._copilot_backend or openai_responses
     local msg, err, finish, usage = backend.build_response(state)
+    local copilot_usage = state.copilot_usage
     if backend == openai then
         if type(state.usage_chunk) == "table" then
-            usage = apply_copilot_usage(usage, state.usage_chunk.copilot_usage)
+            copilot_usage = state.usage_chunk.copilot_usage or copilot_usage
         end
         if type(msg) == "table" and state.reasoning_opaque then
             msg.reasoning_opaque = state.reasoning_opaque
@@ -653,6 +686,7 @@ function M.build_response(state)
             finish = "tool_calls"
         end
     end
+    usage = apply_copilot_usage(usage, copilot_usage)
     return msg, err, finish, usage
 end
 
