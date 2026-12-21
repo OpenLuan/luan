@@ -594,10 +594,9 @@ function formatChatMsgTime(ts) {
     (document.head || document.documentElement).appendChild(st);
     document.addEventListener("click", () => closeChatMsgInfoPops());
     document.addEventListener("keydown", (ev) => {
-        if (ev.key === "Escape") {
+        if (ev.key === "Escape" && closeChatMsgInfoPops()) {
             ev.preventDefault();
             ev.stopPropagation();
-            closeChatMsgInfoPops();
         }
     }, true);
 })();
@@ -612,9 +611,11 @@ const CHAT_MSG_INFO_KEYS = [
 ];
 
 function closeChatMsgInfoPops() {
-    document.querySelectorAll(".chat-msg-info-pop-backdrop, .chat-msg-info-pop").forEach(p => {
+    const pops = document.querySelectorAll(".chat-msg-info-pop-backdrop, .chat-msg-info-pop");
+    pops.forEach(p => {
         if (p.parentNode) p.parentNode.removeChild(p);
     });
+    return pops.length > 0;
 }
 
 function appendChatMsgInfoButton(el, usage, model, timeText) {
