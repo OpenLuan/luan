@@ -1234,16 +1234,31 @@ local function normalize_quick_replies(list)
     local seen = {}
     for _, item in ipairs(list) do
         local text
+        local provider = ""
+        local model = ""
+        local compact = false
+        local is_object = type(item) == "table"
         if type(item) == "string" then
             text = item
-        elseif type(item) == "table" and type(item.text) == "string" then
+        elseif is_object and type(item.text) == "string" then
             text = item.text
+            if type(item.provider) == "string" then provider = item.provider end
+            if type(item.model) == "string" then model = item.model end
+            compact = item.compact == true
         end
         if type(text) == "string" then
             text = text:match("^%s*(.-)%s*$") or ""
+            provider = provider:match("^%s*(.-)%s*$") or ""
+            model = model:match("^%s*(.-)%s*$") or ""
+            if #provider > 200 then provider = "" end
+            if #model > 200 then model = "" end
             if text ~= "" and #text <= QUICK_REPLY_MAX_LEN and not seen[text] then
                 seen[text] = true
-                table.insert(out, text)
+                if is_object and (provider ~= "" or model ~= "" or compact) then
+                    table.insert(out, {text = text, provider = provider, model = model, compact = compact})
+                else
+                    table.insert(out, text)
+                end
                 if #out >= QUICK_REPLIES_MAX then break end
             end
         end

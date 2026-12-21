@@ -6242,9 +6242,13 @@ async function rollbackChat() {
 
 // Set true when this tab starts manual compact; final compact done may auto-flush pending.
 let chatCompactFlushPending = false;
+let quickReplyAfterCompact = null;
 
 async function compactChat() {
-    if (chatLoading || chatMessages.length === 0 || !currentSite) return;
+    if (chatLoading || chatMessages.length === 0 || !currentSite) {
+        quickReplyAfterCompact = null;
+        return false;
+    }
 
     let retryMsg = null;
     const lastMsg = chatMessages[chatMessages.length - 1];
@@ -6286,6 +6290,7 @@ async function compactChat() {
             if (currentSite) saveInputDraft(currentSite.slug);
         }
     } catch (e) {
+        quickReplyAfterCompact = null;
         chatCompactFlushPending = false;
         chatMessages.push({role: "assistant", content: "[Error] " + (e.message || "Compact failed")});
         chatLoading = false;
@@ -9217,7 +9222,22 @@ const conn = createConnection({
                     // Manual compact is busy like a turn; mid-compact text is server pending.
                     // Compact ends without mid-loop drain — initiator tab flushes once.
                     // Stop leftover still waits for the next idle user send.
-                    if (event.compact && !event.stopped && chatCompactFlushPending
+                    if (event.compact && !event.stopped && quickReplyAfterCompact
+                        && currentSite && currentSite.slug === slug
+                        && typeof sendChatImmediate === "function") {
+                        const quickReply = quickReplyAfterCompact;
+                        quickReplyAfterCompact = null;
+                        Promise.resolve(sendChatImmediate(quickReply.text, {
+                            slug,
+                            provider: quickReply.provider,
+                            model: quickReply.model,
+                        })).catch(function (err) {
+                            console.warn("quick reply after compact failed", err);
+                        });
+                    } else if (event.compact && event.stopped) {
+                        quickReplyAfterCompact = null;
+                        chatCompactFlushPending = false;
+                    } else if (event.compact && !event.stopped && chatCompactFlushPending
                         && currentSite && currentSite.slug === slug
                         && typeof sendChatImmediate === "function") {
                         chatCompactFlushPending = false;
@@ -10185,6 +10205,8 @@ async function sendChatImmediate(text, opts) {
     const slug = (opts && opts.slug) || (currentSite && currentSite.slug);
     const images = (opts && opts.images) || [];
     const docs = (opts && opts.docs) || [];
+    const requestProvider = opts && opts.provider ? opts.provider : undefined;
+    const requestModel = opts && opts.model ? opts.model : undefined;
     const hasImages = images.length > 0;
     const hasDocs = docs.length > 0;
     if ((!text && !hasImages && !hasDocs) || !slug) return false;
@@ -10221,8 +10243,8 @@ async function sendChatImmediate(text, opts) {
 
     const siteName = currentSite.name;
     try {
-        const provider = document.getElementById("chat-provider-select").value || undefined;
-        const model = getSelectedModel();
+        const provider = requestProvider || document.getElementById("chat-provider-select").value || undefined;
+        const model = requestModel || getSelectedModel();
 const body = withChatThread({
             message: text || "",
             site_name: siteName,
@@ -10330,8 +10352,11 @@ function normalizeQuickReplies(list) {
     for (const item of list) {
         const text = typeof item === "string" ? item.trim() : (item && typeof item.text === "string" ? item.text.trim() : "");
         if (!text || text.length > 500 || seen.has(text)) continue;
+        const provider = item && typeof item === "object" && typeof item.provider === "string" ? item.provider.trim() : "";
+        const model = item && typeof item === "object" && typeof item.model === "string" ? item.model.trim() : "";
+        const compact = !!(item && typeof item === "object" && item.compact);
         seen.add(text);
-        out.push(text);
+        out.push({ text, provider, model, compact });
         if (out.length >= 50) break;
     }
     return out;
@@ -10347,16 +10372,30 @@ function renderQuickReplies() {
         return;
     }
     el.classList.remove("hidden");
-    el.innerHTML = list.map((text, i) => {
-        const label = text.length > 40 ? text.slice(0, 40) + "…" : text;
-        return `<button type="button" class="quick-reply-chip" data-idx="${i}" title="${esc(text)}">${esc(label)}</button>`;
+    el.innerHTML = list.map((item, i) => {
+        const label = item.text.length > 40 ? item.text.slice(0, 40) + "…" : item.text;
+        const modelLabel = item.model ? ` · ${item.model}` : "";
+        return `<button type="button" class="quick-reply-chip" data-idx="${i}" title="${esc(item.text + modelLabel)}">${esc(label)}</button>`;
     }).join("");
     el.querySelectorAll(".quick-reply-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
             const idx = Number(btn.dataset.idx);
-            const text = list[idx];
-            if (!text || !currentSite) return;
-            sendChatImmediate(text);
+            const item = list[idx];
+            if (!item || !currentSite) return;
+            if (chatLoading) {
+                showToast(tr("Please wait for the current response to finish"), true);
+                return;
+            }
+            if (item.compact) {
+                quickReplyAfterCompact = {
+                    text: item.text,
+                    provider: item.provider,
+                    model: item.model,
+                };
+                compactChat();
+            } else {
+                sendChatImmediate(item.text, { provider: item.provider, model: item.model });
+            }
         });
     });
 }
@@ -10365,11 +10404,40 @@ function collectQuickRepliesEditor() {
     const container = document.getElementById("cfg-quick-replies-list");
     if (!container) return [];
     const out = [];
-    container.querySelectorAll(".cfg-quick-reply-row input").forEach((input) => {
-        const t = input.value.trim();
-        if (t) out.push(t);
+    container.querySelectorAll(".cfg-quick-reply-row").forEach((row) => {
+        const input = row.querySelector("input[type=text]");
+        const provider = row.querySelector(".cfg-qr-provider");
+        const model = row.querySelector(".cfg-qr-model");
+        const compact = row.querySelector(".cfg-qr-compact input[type=checkbox]");
+        const text = input ? input.value.trim() : "";
+        if (text) out.push({
+            text,
+            provider: provider ? provider.value : "",
+            model: model ? model.value : "",
+            compact: !!(compact && compact.checked),
+        });
     });
     return normalizeQuickReplies(out);
+}
+
+function quickReplyProviderOptions(selected) {
+    const providers = (Array.isArray(chatProviders) ? chatProviders : []).filter((p) => {
+        if (!p || p.disabled) return false;
+        if (!Array.isArray(p.modalities) || !p.modalities.length) return true;
+        return p.modalities.includes("text") || p.modalities.includes("chat");
+    });
+    return `<option value="">${esc(tr("Current chat provider"))}</option>` + providers.map((p) =>
+        `<option value="${esc(p.name || "")}"${p.name === selected ? " selected" : ""}>${esc(p.name || "")}</option>`
+    ).join("");
+}
+
+function quickReplyModelOptions(providerName, selected) {
+    const provider = (Array.isArray(chatProviders) ? chatProviders : []).find((p) => p.name === providerName);
+    const models = provider && Array.isArray(provider.custom_models) ? provider.custom_models : [];
+    return `<option value="">${esc(tr("Provider default model"))}</option>` + models.map((m) => {
+        const id = typeof m === "string" ? m : (m && m.id) || "";
+        return `<option value="${esc(id)}"${id === selected ? " selected" : ""}>${esc(id)}</option>`;
+    }).join("");
 }
 
 async function persistQuickReplies(list, opts) {
@@ -10415,9 +10483,12 @@ function renderQuickRepliesEditor(list) {
         container.innerHTML = `<p class="hint">${esc(tr("No quick replies yet."))}</p>`;
         return;
     }
-    container.innerHTML = items.map((text, i) => {
+    container.innerHTML = items.map((item, i) => {
         return `<div class="cfg-quick-reply-row" data-idx="${i}">`
-            + `<input type="text" value="${esc(text)}" maxlength="500">`
+            + `<input type="text" value="${esc(item.text)}" maxlength="500">`
+            + `<select class="cfg-qr-provider" title="${esc(tr("Provider"))}">${quickReplyProviderOptions(item.provider)}</select>`
+            + `<select class="cfg-qr-model" title="${esc(tr("Model"))}">${quickReplyModelOptions(item.provider, item.model)}</select>`
+            + `<label class="cfg-qr-compact"><input type="checkbox"${item.compact ? " checked" : ""}> ${esc(tr("Compact first"))}</label>`
             + `<button type="button" class="cfg-qr-up" title="${esc(tr("Move up"))}">↑</button>`
             + `<button type="button" class="cfg-qr-down" title="${esc(tr("Move down"))}">↓</button>`
             + `<button type="button" class="cfg-qr-del" title="${esc(tr("Remove"))}">×</button>`
@@ -10425,13 +10496,20 @@ function renderQuickRepliesEditor(list) {
     }).join("");
     container.querySelectorAll(".cfg-quick-reply-row").forEach((row) => {
         const idx = Number(row.dataset.idx);
-        const input = row.querySelector("input");
-        input.addEventListener("input", () => {
-            persistQuickReplies(collectQuickRepliesEditor());
+        const input = row.querySelector("input[type=text]");
+        const provider = row.querySelector(".cfg-qr-provider");
+        const model = row.querySelector(".cfg-qr-model");
+        const compact = row.querySelector(".cfg-qr-compact input[type=checkbox]");
+        const scheduleSave = () => persistQuickReplies(collectQuickRepliesEditor());
+        const saveNow = () => persistQuickReplies(collectQuickRepliesEditor(), { immediate: true });
+        input.addEventListener("input", scheduleSave);
+        input.addEventListener("change", saveNow);
+        provider.addEventListener("change", () => {
+            model.innerHTML = quickReplyModelOptions(provider.value, "");
+            saveNow();
         });
-        input.addEventListener("change", () => {
-            persistQuickReplies(collectQuickRepliesEditor(), { immediate: true });
-        });
+        model.addEventListener("change", saveNow);
+        compact.addEventListener("change", saveNow);
         row.querySelector(".cfg-qr-del").onclick = () => {
             const next = collectQuickRepliesEditor();
             next.splice(idx, 1);

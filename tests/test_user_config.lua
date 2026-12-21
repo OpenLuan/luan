@@ -284,13 +284,19 @@ return function()
     table.insert(quick_replies, "hello")
     table.insert(quick_replies, "")
     table.insert(quick_replies, {text = "from obj"})
+    table.insert(quick_replies, {text = "configured", provider = "test-provider", model = "test-model", compact = true})
     local quick = request("PUT", "/_api/user/quick-replies", {quick_replies = quick_replies}, user_token)
     local quick_data = decode(quick)
     check("PUT quick replies succeeds", quick and quick.responseCode == 200 and quick_data and quick_data.ok == true, quick and quick.body)
     local quick_items = quick_data and quick_data.quick_replies
-    check("quick replies are normalized", type(quick_items) == "table" and #quick_items == 3 and quick_items[1] == "hello" and quick_items[3] == "from obj", quick and quick.body)
+    local configured = quick_items and quick_items[4]
+    check("quick replies are normalized", type(quick_items) == "table" and #quick_items == 4 and quick_items[1] == "hello" and quick_items[3] == "from obj", quick and quick.body)
+    check("quick reply model settings persist", type(configured) == "table" and configured.text == "configured" and configured.provider == "test-provider" and configured.model == "test-model" and configured.compact == true, quick and quick.body)
     local quick_get = request("GET", "/_api/user/quick-replies", nil, user_token)
+    local quick_get_data = decode(quick_get)
     check("GET quick replies returns saved list", quick_get and quick_get.responseCode == 200 and quick_get.body and quick_get.body:find("hello", 1, true) ~= nil, quick_get and quick_get.body)
+    local configured_get = quick_get_data and quick_get_data.quick_replies and quick_get_data.quick_replies[4]
+    check("GET quick reply keeps model settings", type(configured_get) == "table" and configured_get.provider == "test-provider" and configured_get.model == "test-model" and configured_get.compact == true, quick_get and quick_get.body)
 
     local default_prefs = request("PUT", "/_api/user/prefs", {
         default_provider_ws_agent = user_provider.name,
