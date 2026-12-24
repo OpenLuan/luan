@@ -15,6 +15,7 @@ local tcpd = require("fan.tcpd")
 local popen = require("fan.popen")    -- detached Chrome process
 local process_manager = require("process_manager")
 local openssl = require("openssl")
+local digest = openssl.digest
 local cache_manager = require("cache_manager")
 
 local M = {}
@@ -23,6 +24,7 @@ local M = {}
 -- Was previously sandbox `_S` in the cdc0d854 port; moved here so the MCP client
 -- does not depend on sandbox globals.
 local event_sessions = {}
+local flat_sessions = {}
 local ext_paths = {}
 local native_backend = nil
 
@@ -146,9 +148,10 @@ M._test = {
 -- Optional transport backend that forwards CDP primitives elsewhere (e.g. the
 -- app's native Chrome MCP generic passthrough tools). nil = direct connection.
 -- Backend contract:
---   http_json(path)          -> decoded JSON table | nil, err   (path like /json/version)
---   ws_command(ws_url, method, params, session_id) -> result | nil, err
---   close()                  -> teardown (optional)
+--   http_json(path) -> decoded JSON table | nil, err   (path like /json/version)
+--   ws_command(ws_url, method, params, route_session_id, timeout_sec) -> result | nil, err
+--   route_session_id is native connection routing; params.sessionId remains a CDP parameter.
+--   close() -> teardown (optional)
 function M.set_native_backend(b)
   if native_backend and native_backend ~= b and native_backend.close then
     pcall(native_backend.close)
@@ -478,12 +481,16 @@ local function ws_connect(url, timeout, on_event, read_timeout, force_direct)
     ondisconnected = function(self, reason)
       local s = ws_states[self]
       if s then
+        local owner = s.session_owner
         s.closed = true
         s.err = reason
         clear_receive(s)
         s.event_handler = nil
         s.reply = nil
         s.waiting_id = nil
+        if owner and flat_sessions[owner] and flat_sessions[owner].conn == self then
+          flat_sessions[owner] = nil
+        end
         ws_states[self] = nil
       end
     end,
@@ -535,12 +542,30 @@ local function ws_connect(url, timeout, on_event, read_timeout, force_direct)
   local head = st.buf:sub(1, pos + 3)
   st.buf = st.buf:sub(pos + 4)
   local status = head:match("^HTTP/%d%.%d (%d+)")
+  local accept
+  for line in head:gmatch("[^\r\n]+") do
+    local name, value = line:match("^([^:]+):%s*(.-)%s*$")
+    if name and name:lower() == "sec-websocket-accept" then
+      accept = value
+      break
+    end
+  end
+  local sha1 = digest.new("sha1")
+  sha1:update(key .. "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+  local expected = b64encode(sha1:final(true))
   if not status or status ~= "101" then
     st.closed = true
     clear_receive(st)
     ws_states[conn] = nil
     conn:close()
     return nil, "WebSocket 升级失败，HTTP " .. tostring(status or "?") .. ": " .. (head:match("^[^\r\n]*") or "")
+  end
+  if not accept or accept ~= expected then
+    st.closed = true
+    clear_receive(st)
+    ws_states[conn] = nil
+    conn:close()
+    return nil, "WebSocket 升级失败，Sec-WebSocket-Accept 校验不匹配"
   end
   st.handshaken = true
   return conn, st
@@ -570,11 +595,17 @@ local function pump(conn, st)
 end
 
 -- 发送一条 CDP 命令并等待对应 id 的响应；返回 result, err
-local function command(conn, st, method, params, session_id, on_msg, timeout_sec)
+-- session_id 是 CDP 协议 session；route_session_id 仅供 native 连接池路由。
+local function command(conn, st, method, params, session_id, on_msg, timeout_sec, route_session_id)
   -- Native transport: proxy conns carry _native + the target ws url; the
-  -- backend performs the command and returns the result directly.
+  -- backend performs the command and returns the result directly. Detach
+  -- keeps its protocol sessionId in params but still needs a route key.
   if native_backend and conn and conn._native then
-    return native_backend.ws_command(conn._native_wsurl, method, params, session_id, timeout_sec)
+    local route = route_session_id or session_id
+    if method == "Target.detachFromTarget" and params and params.sessionId then
+      route = route or params.sessionId
+    end
+    return native_backend.ws_command(conn._native_wsurl, method, params, route, timeout_sec)
   end
   st.id_seq = st.id_seq + 1
   local id = st.id_seq
@@ -633,6 +664,53 @@ local function http_json(url, timeout)
   local ok, data = pcall(json.decode, r.body)
   if not ok then return nil, "无法解析 JSON: " .. url end
   return data
+end
+
+-- ---------------------------------------------------------------------------
+-- Flat Target session lifecycle
+-- ---------------------------------------------------------------------------
+
+local function release_flat_session(session_id, detach)
+  local s = flat_sessions[session_id]
+  if not s then return false end
+  flat_sessions[session_id] = nil
+  if s.st then
+    s.st.session_owner = nil
+    if detach and not s.st.closed then
+      pcall(function()
+        command(s.conn, s.st, "Target.detachFromTarget", {sessionId = session_id})
+      end)
+    end
+    clear_receive(s.st)
+    s.st.event_handler = nil
+    s.st.reply = nil
+    s.st.waiting_id = nil
+    s.st.closed = true
+  end
+  if s.conn then
+    ws_states[s.conn] = nil
+    pcall(function() s.conn:close() end)
+  end
+  return true
+end
+
+local function flat_session_for(session_id)
+  local s = session_id and flat_sessions[session_id]
+  if not s then return nil end
+  if not s.st or s.st.closed or not s.conn then
+    release_flat_session(session_id, false)
+    return nil
+  end
+  return s
+end
+
+local function register_flat_session(session_id, conn, st, endpoint, target_id)
+  assert(session_id and session_id ~= "", "CDP attach did not return sessionId")
+  flat_sessions[session_id] = {
+    conn = conn, st = st, endpoint = endpoint, target_id = target_id,
+  }
+  st.session_owner = session_id
+  return flat_sessions[session_id]
 end
 
 -- ---------------------------------------------------------------------------
@@ -700,6 +778,9 @@ end
 
 -- 关闭页面
 function M.close_page(endpoint, id)
+  for session_id, s in pairs(flat_sessions) do
+    if s.endpoint == endpoint and s.target_id == id then release_flat_session(session_id, true) end
+  end
   local ver, verr = M.version(endpoint)
   if not ver then return nil, verr end
   local conn, st = ws_connect(ver.webSocketDebuggerUrl)
@@ -710,25 +791,57 @@ function M.close_page(endpoint, id)
   return { closed = res.success == true, targetId = id }
 end
 
--- 对指定页面发一条 CDP 命令（session_id 用于 flat Target.attachToTarget 会话）
+-- Send a page-target CDP command. Flat sessions are routed to their owning persistent connection.
 function M.page_command(endpoint, id, method, params, session_id, timeout_sec)
+  if session_id then
+    local s = flat_session_for(session_id)
+    if not s then return nil, "未知或已关闭的 CDP sessionId: " .. tostring(session_id) end
+    if s.endpoint ~= endpoint then return nil, "CDP sessionId 不属于当前 endpoint" end
+    local routed_session = method == "Target.detachFromTarget" and nil or session_id
+    local command_params = method == "Target.detachFromTarget" and (params or json.object()) or params
+    if method == "Target.detachFromTarget" then
+      command_params.sessionId = session_id
+    end
+    local route_session_id = method == "Target.detachFromTarget" and session_id or nil
+    local res, cerr = command(s.conn, s.st, method, command_params, routed_session, nil, timeout_sec, route_session_id)
+    if method == "Target.detachFromTarget" and res then release_flat_session(session_id, false) end
+    return res, cerr
+  end
   local pg, perr = M.find_page(endpoint, id, timeout_sec)
   if not pg then return nil, perr end
   local conn, st = ws_connect(pg.wsUrl, timeout_sec, nil, 0)
   if not conn then return nil, st end
-  local res, cerr = command(conn, st, method, params, session_id, nil, timeout_sec)
+  local res, cerr = command(conn, st, method, params, nil, nil, timeout_sec)
   conn:close()
   return res, cerr
 end
 
--- 浏览器级命令（连 browser WebSocket，如 Target.* / Extensions.*；session_id 透传）
-function M.browser_command(endpoint, method, params, session_id)
-  local ver, verr = M.version(endpoint)
+-- Send a browser-target CDP command. Flat sessions are routed to their owning persistent connection.
+function M.browser_command(endpoint, method, params, session_id, timeout_sec)
+  if session_id then
+    local s = flat_session_for(session_id)
+    if not s then return nil, "未知或已关闭的 CDP sessionId: " .. tostring(session_id) end
+    if s.endpoint ~= endpoint then return nil, "CDP sessionId 不属于当前 endpoint" end
+    local routed_session = method == "Target.detachFromTarget" and nil or session_id
+    local command_params = method == "Target.detachFromTarget" and (params or json.object()) or params
+    if method == "Target.detachFromTarget" then
+      command_params.sessionId = session_id
+    end
+    local route_session_id = method == "Target.detachFromTarget" and session_id or nil
+    local res, cerr = command(s.conn, s.st, method, command_params, routed_session, nil, timeout_sec, route_session_id)
+    if method == "Target.detachFromTarget" and res then release_flat_session(session_id, false) end
+    return res, cerr
+  end
+  local ver, verr = M.version(endpoint, timeout_sec)
   if not ver then return nil, verr end
-  local conn, st = ws_connect(ver.webSocketDebuggerUrl)
+  local conn, st = ws_connect(ver.webSocketDebuggerUrl, timeout_sec)
   if not conn then return nil, st end
-  local res, cerr = command(conn, st, method, params, session_id)
-  conn:close()
+  local res, cerr = command(conn, st, method, params, nil, nil, timeout_sec)
+  if res and method == "Target.attachToTarget" and params and params.flatten == true and res.sessionId then
+    register_flat_session(res.sessionId, conn, st, endpoint, params.targetId)
+  else
+    conn:close()
+  end
   return res, cerr
 end
 

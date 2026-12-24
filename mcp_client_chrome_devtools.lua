@@ -131,18 +131,18 @@ local TOOLS = {
      fullPage = {type = "boolean"},
      uid     = {type = "string", description = "CSS-path element uid from take_snapshot"},
    }, {"id"})},
-  {name = "page_command", description = "Send a raw CDP command to the page target (Page.* / DOM.* / Runtime.* / etc).",
+  {name = "page_command", description = "Send a raw CDP command to the page target (Page.* / DOM.* / Runtime.* / etc). A sessionId from Target.attachToTarget is kept on its owning persistent connection until Target.detachFromTarget or disconnect.",
    inputSchema = schema({
      id = {type = "string"},
      method = {type = "string", description = "e.g. Page.getLayoutMetrics"},
      params = {description = "params (JSON string or object)"},
-     sessionId = {type = "string", description = "optional flat session id from Target.attachToTarget(flatten=true)"},
+     sessionId = {type = "string", description = "flat session id returned by Target.attachToTarget(flatten=true); routed to its persistent connection"},
    }, {"id", "method"})},
-  {name = "browser_command", description = "Send a raw CDP command to the browser target (Target.* / Extensions.* / etc).",
+  {name = "browser_command", description = "Send a raw CDP command to the browser target (Target.* / Extensions.* / etc). Target.attachToTarget(flatten=true) creates a persistent session for later commands.",
    inputSchema = schema({
      method = {type = "string"},
      params = {description = "params (JSON string or object)"},
-     sessionId = {type = "string", description = "optional flat session id from Target.attachToTarget(flatten=true)"},
+     sessionId = {type = "string", description = "flat session id returned by Target.attachToTarget(flatten=true); routed to its persistent connection"},
    }, {"method"})},
 
   -- ---------- proxy (via MV3 extension SW) ----------

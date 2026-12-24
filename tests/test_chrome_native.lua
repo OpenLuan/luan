@@ -164,14 +164,24 @@ return function()
             targetId = target_id, flatten = true,
         })
         local evaluated, eerr
+        local detached, derr
+        local stale, serr
         if attached and attached.sessionId then
             evaluated, eerr = cdp.browser_command("http://127.0.0.1:9222", "Runtime.evaluate", {
                 expression = "1+1", returnByValue = true,
+            }, attached.sessionId)
+            detached, derr = cdp.browser_command("http://127.0.0.1:9222", "Target.detachFromTarget", {}, attached.sessionId)
+            stale, serr = cdp.browser_command("http://127.0.0.1:9222", "Runtime.evaluate", {
+                expression = "1", returnByValue = true,
             }, attached.sessionId)
         end
         local value = evaluated and evaluated.result and evaluated.result.value
         check("native cross-call flat session survives", value == 2,
               aerr or eerr or json_short({attached = attached, evaluated = evaluated}))
+        check("native flat session detach succeeds", detached ~= nil,
+              derr or "detach returned no result")
+        check("native detached flat session is stale", stale == nil and serr ~= nil,
+              serr or json_short(stale))
     else
         print("SKIP  native flat-session probe: no page target available")
     end

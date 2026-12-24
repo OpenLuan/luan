@@ -6,9 +6,11 @@
 -- Chrome manager instead of opening its own connections.
 --
 -- Backend contract (see cdp.lua set_native_backend):
---   http_json(path)          -> decoded JSON table | nil, err
---   ws_command(ws_url, method, params, session_id) -> result | nil, err
---   close()                  -> teardown (optional)
+--   http_json(path) -> decoded JSON table | nil, err
+--   ws_command(ws_url, method, params, route_session_id, timeout_sec) -> result | nil, err
+--   route_session_id selects the persistent native connection; params.sessionId
+--   remains the CDP protocol parameter for Target.detachFromTarget.
+--   close() -> teardown (optional)
 
 local mcp_client_http = require "mcp_client_http"
 local json = require "fan.json"
@@ -132,7 +134,7 @@ function M.connect(opts)
 
   -- ws_command: resolve the ws url to a target, then page_command /
   -- browser_command on the native side.
-  function backend.ws_command(ws_url, method, params, session_id, timeout_sec)
+  function backend.ws_command(ws_url, method, params, route_session_id, timeout_sec)
     local id = state.ws_to_id[ws_url]
     if not id then
       local ok, rerr = refresh_targets(timeout_sec)
@@ -140,7 +142,12 @@ function M.connect(opts)
       id = state.ws_to_id[ws_url]
     end
     local args = { method = method, params = params or json.object() }
-    if session_id then args.sessionId = session_id end
+    if route_session_id then
+      args.sessionId = route_session_id
+      if method ~= "Target.detachFromTarget" then
+        args.cdpSessionId = route_session_id
+      end
+    end
 
     if state.browser_ws and ws_url == state.browser_ws then
       local resp, err = client:call_tool("browser_command", args, timeout_sec)

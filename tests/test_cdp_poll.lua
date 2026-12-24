@@ -41,6 +41,23 @@ return function()
         assert(result and result.value == 2, eval_err or "CDP evaluation failed")
         local targets, target_err = cdp.browser_command(endpoint, "Target.getTargets", json.object())
         assert(targets and type(targets.targetInfos) == "table", target_err or "CDP browser command failed")
+        local attached, attach_err = cdp.browser_command(endpoint, "Target.attachToTarget", {
+            targetId = page.id, flatten = true,
+        })
+        assert(attached and attached.sessionId, attach_err or "CDP attach failed")
+        local attached_eval, attached_eval_err = cdp.browser_command(endpoint, "Runtime.evaluate", {
+            expression = "6 * 7", returnByValue = true,
+        }, attached.sessionId)
+        assert(attached_eval and attached_eval.result and attached_eval.result.value == 42,
+            attached_eval_err or "persistent flat session evaluation failed")
+        local detached, detach_err = cdp.browser_command(endpoint, "Target.detachFromTarget", {}, attached.sessionId)
+        assert(detached, detach_err or "persistent flat session detach failed")
+        local stale, stale_err = cdp.browser_command(endpoint, "Runtime.evaluate", {
+            expression = "1", returnByValue = true,
+        }, attached.sessionId)
+        assert(not stale and stale_err and stale_err:find("未知或已关闭的 CDP sessionId", 1, true),
+            "detached flat session remained routable")
+        print("PASS persistent flat session attach/evaluate/detach routing")
         print("PASS headed direct CDP version/new_page/evaluate/browser_command")
         local client = assert(require("mcp_client_chrome_devtools").connect({default_endpoint = endpoint}))
         local long = client:call_tool("evaluate", {id = page.id,
