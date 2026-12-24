@@ -784,11 +784,31 @@ function formatToolResultFull(content, toolName, argsStr) {
     const esc = _toolEsc;
     const tr = s => window.LuanI18n ? window.LuanI18n.t(s) : s;
     const name = String(toolName || "tool");
+    let parsedArgs = null;
+    let rawArgsText = argsStr == null ? "" : String(argsStr);
+    if (rawArgsText !== "") {
+        try { parsedArgs = JSON.parse(rawArgsText); } catch (_) {}
+    }
     let argsHtml = `<span class="tool-detail-empty">${esc(tr("No arguments"))}</span>`;
-    if (argsStr != null && String(argsStr) !== "") {
-        let argsText = String(argsStr);
-        try { argsText = JSON.stringify(JSON.parse(argsText), null, 2); } catch (_) {}
+    if (rawArgsText !== "") {
+        let argsText = rawArgsText;
+        try { argsText = JSON.stringify(parsedArgs, null, 2); } catch (_) {}
         argsHtml = esc(argsText);
+    }
+    let friendlyArgs = "";
+    if (name === "bash" && parsedArgs && typeof parsedArgs === "object" && !Array.isArray(parsedArgs)) {
+        const rows = [];
+        const addRow = (label, value) => {
+            if (value == null || value === "") return;
+            const display = typeof value === "boolean" ? (value ? tr("Yes") : tr("No")) : String(value);
+            rows.push(`<div class="tool-ui-field"><span class="tool-ui-field-k">${esc(tr(label))}</span><span class="tool-ui-field-v">${esc(display)}</span></div>`);
+        };
+        addRow("Command", parsedArgs.command);
+        addRow("Working directory", parsedArgs.cwd);
+        addRow("Background", parsedArgs.background);
+        addRow("Timeout", parsedArgs.timeout_ms == null ? null : String(parsedArgs.timeout_ms) + "ms");
+        addRow("Absolute host path", parsedArgs.absolute_cwd);
+        if (rows.length) friendlyArgs = `<div class="tool-ui-fields tool-bash-arguments-summary">${rows.join("")}</div>`;
     }
 
     let resultText = content == null ? tr("No result yet") : String(content);
@@ -814,9 +834,12 @@ function formatToolResultFull(content, toolName, argsStr) {
     const formattedBlock = formatted
         ? `<details class="tool-detail-section" open><summary>${esc(tr("Formatted view"))}</summary><div class="tool-detail-formatted">${formatted}</div></details>`
         : "";
-    // Arguments section sits below Formatted view and collapses by default:
-    // the formatted result is the primary content, raw args are reference.
-    const argsBlock = `<details class="tool-detail-section"><summary>${esc(tr("Arguments"))}</summary><pre class="tool-result-code tool-detail-code">${argsHtml}</pre></details>`;
+    // Bash arguments get a readable summary first, while Raw JSON remains
+    // available for exact replay/debugging. Other tools keep the existing view.
+    const argsBody = friendlyArgs
+        ? friendlyArgs + `<details class="tool-detail-section"><summary>${esc(tr("Raw JSON"))}</summary><pre class="tool-result-code tool-detail-code">${argsHtml}</pre></details>`
+        : `<pre class="tool-result-code tool-detail-code">${argsHtml}</pre>`;
+    const argsBlock = `<details class="tool-detail-section"><summary>${esc(tr("Arguments"))}</summary>${argsBody}</details>`;
     const rawOpen = content == null ? " open" : "";
     return `<div class="tool-detail-header"><div><strong>${esc(name)}</strong><span class="tool-detail-subtitle">${esc(tr("Complete execution details"))}${esc(size)}</span></div><span class="tool-detail-status ${statusClass}">${esc(tr(status))}</span></div>` +
         formattedBlock +

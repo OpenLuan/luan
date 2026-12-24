@@ -768,6 +768,22 @@ function M.resolve_against_file(args, lines)
             requested_to = req_to,
         })
     end
+    -- A short anchor must never be used as a partial delete. This is especially
+    -- dangerous when truncated read_file output supplies only the first line
+    -- of a large requested range and new_content is empty: deleting just the
+    -- anchor line would silently accept an incomplete edit request.
+    if args.allow_range_anchor == true and #exp_lines < requested_span and #nc_lines == 0 then
+        return err_plan({
+            error = string.format(
+                "short old_content cannot delete a wider range (%d lines for %d-%d). " ..
+                "Provide the complete old_content or omit old_content for an explicit line-range delete.",
+                #exp_lines, req_from, req_to),
+            expected_lines = #exp_lines,
+            requested_lines = requested_span,
+            requested_from = req_from,
+            requested_to = req_to,
+        })
+    end
     local trim_meta
     from, to, exp_lines, nc_lines, trim_meta =
         M.trim_edit_unchanged_edges(from, to, exp_lines, nc_lines)

@@ -350,6 +350,22 @@ do
         p and (p.error_payload and p.error_payload.error or p.strategy))
 end
 
+-- A short anchor must not become a partial delete of a wider range, even when
+-- allow_range_anchor is explicitly enabled. This protects against truncated
+-- read_file output being passed as old_content with an empty new_content.
+do
+    local file = {}
+    for i = 1, 498 do file[i] = "line " .. i end
+    local p = plan.resolve_against_file({
+        path = "t", from_line = 78, to_line = 498,
+        old_content = "line 78",
+        new_content = "",
+        allow_range_anchor = true,
+    }, file)
+    check("short anchor rejects wide delete", p and p.error == true,
+        p and (p.error_payload and p.error_payload.error or p.strategy))
+end
+
 -- Anchor mode requires explicit opt-in: small old_content (1 line) + large span.
 -- It replaces the entire span, NOT insert new_content leaving old lines intact.
 do
