@@ -19,6 +19,40 @@ local md5 = require "md5"
 
 local M = {}
 
+-- Responses-compatible gateways may embed visible reasoning in ordinary output
+-- text as <think>...</think>. Keep the final durable message consistent with
+-- the live stream parser, including a truncated/unclosed think block.
+local function extract_tagged_thinking(text)
+    if type(text) ~= "string" or not text:lower():find("think", 1, true) then
+        return text, nil
+    end
+    local lower = text:lower()
+    local pos = 1
+    local out = {}
+    local thoughts = {}
+    while true do
+        local s, e, tag = lower:find("<([%w_:%-]*think[%w_:%-]*)[^>]*>", pos)
+        if not s then break end
+        if s > pos then out[#out + 1] = text:sub(pos, s - 1) end
+        local close_tag = "</" .. tag .. ">"
+        local cs, ce = lower:find(close_tag, e + 1, true)
+        if cs then
+            local thought = text:sub(e + 1, cs - 1)
+            if thought:match("%S") then thoughts[#thoughts + 1] = thought end
+            pos = ce + 1
+        else
+            local thought = text:sub(e + 1)
+            if thought:match("%S") then thoughts[#thoughts + 1] = thought end
+            pos = #text + 1
+            break
+        end
+    end
+    if pos <= #text then out[#out + 1] = text:sub(pos) end
+    local reasoning = table.concat(thoughts, "\n")
+    if reasoning == "" then reasoning = nil end
+    return table.concat(out), reasoning
+end
+
 -- Document attachment upload (Responses input_file). Documents are sent to the
 -- LLM as-is — no local extraction. Base64 payloads are uploaded once per
 -- provider+content hash and referenced by file id afterwards.
@@ -282,6 +316,7 @@ function M.new_state()
         buffer = "",
         content_parts = {},
         reasoning_parts = {},
+        reasoning_opaque = nil,
         reasoning_delta_seen = false,
         -- Tool calls are indexed by output_index (the index field on streaming events).
         -- Each entry: {id=call_id, type="function", function={name=, arguments=}}
@@ -394,6 +429,11 @@ local function process_sse_event(payload, state, events)
 
     elseif etype == "response.output_item.done" then
         local item = chunk.item
+        if type(item) == "table" and item.type == "reasoning"
+            and type(item.encrypted_content) == "string"
+            and item.encrypted_content ~= "" then
+            state.reasoning_opaque = item.encrypted_content
+        end
         if type(item) == "table" and item.type == "reasoning"
             and not state.reasoning_delta_seen then
             local parts = item.content or item.summary
@@ -552,9 +592,16 @@ function M.build_response(state)
     local partial = {role = "assistant"}
     if state.model then partial.model = state.model end
     local full_content = table.concat(state.content_parts)
-    if full_content ~= "" then partial.content = full_content end
+    local clean_content, tagged_reasoning = extract_tagged_thinking(full_content)
+    if clean_content ~= "" then partial.content = clean_content end
     local reasoning = table.concat(state.reasoning_parts)
+    if tagged_reasoning and tagged_reasoning ~= "" then
+        if reasoning ~= "" then reasoning = reasoning .. "\n" .. tagged_reasoning else reasoning = tagged_reasoning end
+    end
     if reasoning ~= "" then partial.reasoning = reasoning end
+    if type(state.reasoning_opaque) == "string" and state.reasoning_opaque ~= "" then
+        partial.reasoning_opaque = state.reasoning_opaque
+    end
     local partial_usage = normalize_usage(state.usage)
 
     if state.error or not state.completed then
@@ -621,6 +668,9 @@ function M.parse_response(body)
                 },
             })
         elseif item.type == "reasoning" then
+            if type(item.encrypted_content) == "string" and item.encrypted_content ~= "" then
+                msg.reasoning_opaque = item.encrypted_content
+            end
             -- DeepSeek Responses uses content[].type=reasoning_text; other
             -- Responses providers normally use summary[].type=summary_text.
             local parts = item.summary or item.content
@@ -635,9 +685,13 @@ function M.parse_response(body)
     end
 
     local content = table.concat(text_parts)
-    if content ~= "" then msg.content = content end
+    local clean_content, tagged_reasoning = extract_tagged_thinking(content)
+    if clean_content ~= "" then msg.content = clean_content end
     if #tool_calls > 0 then msg.tool_calls = tool_calls end
     local reasoning = table.concat(reasoning_parts)
+    if tagged_reasoning and tagged_reasoning ~= "" then
+        if reasoning ~= "" then reasoning = reasoning .. "\n" .. tagged_reasoning else reasoning = tagged_reasoning end
+    end
     if reasoning ~= "" then msg.reasoning = reasoning end
 
     return msg, normalize_usage(data.usage), nil

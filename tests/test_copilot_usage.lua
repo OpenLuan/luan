@@ -43,7 +43,13 @@ assert(usage.raw_stats and usage.raw_stats.copilot_usage
 -- Responses mode keeps Copilot's extension usage from response.completed.
 local rs = copilot.new_state({ ai_copilot_api_mode = "responses" })
 copilot.process_chunk(table.concat({
+    sse({ type = "response.output_item.added", output_index = 0, item = {
+        type = "reasoning", id = "rs_1", summary = json_arr(), content = json_arr(), encrypted_content = "opaque-rs"
+    } }),
     sse({ type = "response.output_text.delta", delta = "hello" }),
+    sse({ type = "response.output_item.done", output_index = 0, item = {
+        type = "reasoning", id = "rs_1", summary = json_arr(), content = json_arr(), encrypted_content = "opaque-rs"
+    } }),
     sse({ type = "response.completed", response = {
         model = "gpt-4o", usage = { input_tokens = 3, output_tokens = 2, cost = 0.42 },
         copilot_usage = { total_nano_aiu = 342088000 },
@@ -51,9 +57,22 @@ copilot.process_chunk(table.concat({
 }), rs)
 local rm, re, rf, ru = copilot.build_response(rs)
 assert(not re and rm.content == "hello" and rf == "stop", "Responses response should complete")
+assert(rm.reasoning_opaque == "opaque-rs", "Responses encrypted reasoning must survive final assembly")
 assert(ru.raw_stats and ru.raw_stats.copilot_usage.total_nano_aiu == 342088000,
     "Responses Copilot AIU diagnostics should be attached")
 assert(ru.cost == 0.42, "explicit model-price cost must remain alongside AIU")
+
+-- Responses gateways may embed visible reasoning in an unclosed <think> block.
+local tagged = copilot.new_state({ ai_copilot_api_mode = "responses" })
+copilot.process_chunk(table.concat({
+    sse({ type = "response.output_text.delta", delta = "prefix <thi" }),
+    sse({ type = "response.output_text.delta", delta = "nk>internal reasoning" }),
+    sse({ type = "response.completed", response = { model = "gpt-4o" } }),
+}), tagged)
+local tagged_msg, tagged_err = copilot.build_response(tagged)
+assert(not tagged_err and tagged_msg.content == "prefix "
+    and tagged_msg.reasoning == "internal reasoning",
+    "Responses <think> content must be persisted as reasoning")
 
 local rs2 = responses.new_state()
 responses.process_chunk(sse({ type = "response.completed", copilot_usage = {
