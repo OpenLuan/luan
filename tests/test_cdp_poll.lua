@@ -17,7 +17,7 @@ return function()
         return require(name)
     end}, {__index = _G})
     local factory = assert(loadfile((WORKDIR or "") .. "mcp_client_chrome_devtools.lua", "t", env))()
-    local mock = assert(factory.connect({default_endpoint = "http://127.0.0.1:9236"}))
+    local mock = assert(factory.connect({default_endpoint = "http://127.0.0.1:9222"}))
     local declared = false
     for _, tool in ipairs(mock:list_tools()) do
         if tool.name == "evaluate" then declared = tool.inputSchema.properties.timeout.default == 30 end
@@ -31,7 +31,7 @@ return function()
     fake.evaluate = function() return nil, "无法连接 localhost" end
     assert(mock:call_tool("evaluate", {id = "mock", expression = "1"}).content[1].text:find("launch_chrome", 1, true))
     print("PASS MCP timeout schema/forwarding and accurate launch hints")
-    local endpoint = os.getenv("TEST_CDP_ENDPOINT") or "http://127.0.0.1:9236"
+    local endpoint = os.getenv("TEST_CDP_ENDPOINT") or "http://127.0.0.1:9222"
     local version, err = cdp.version(endpoint)
     if not version then print("SKIP headed Chrome endpoint unavailable: " .. tostring(err)); return true end
     assert(version.browser, "Chrome version missing")

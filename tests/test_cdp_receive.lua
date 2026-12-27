@@ -3,7 +3,7 @@ local fan = require "fan"
 return function()
   local cdp = require "cdp"
   local json = require "fan.json"
-  local endpoint = "http://127.0.0.1:9236"
+  local endpoint = os.getenv("TEST_CDP_ENDPOINT") or "http://127.0.0.1:9222"
   local version, err = cdp.version(endpoint)
   assert(version, err or "headed QA Chrome endpoint is required")
   local page = assert(cdp.new_page(endpoint, "about:blank"))

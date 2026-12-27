@@ -804,6 +804,11 @@ function M.page_command(endpoint, id, method, params, session_id, timeout_sec)
     end
     local route_session_id = method == "Target.detachFromTarget" and session_id or nil
     local res, cerr = command(s.conn, s.st, method, command_params, routed_session, nil, timeout_sec, route_session_id)
+    if method == "Target.detachFromTarget" and not native_backend
+       and cerr and cerr:find("No session with given id", 1, true) then
+      release_flat_session(session_id, false)
+      return json.object(), nil
+    end
     if method == "Target.detachFromTarget" and res then release_flat_session(session_id, false) end
     return res, cerr
   end
@@ -829,6 +834,11 @@ function M.browser_command(endpoint, method, params, session_id, timeout_sec)
     end
     local route_session_id = method == "Target.detachFromTarget" and session_id or nil
     local res, cerr = command(s.conn, s.st, method, command_params, routed_session, nil, timeout_sec, route_session_id)
+    if method == "Target.detachFromTarget" and not native_backend
+       and cerr and cerr:find("No session with given id", 1, true) then
+      release_flat_session(session_id, false)
+      return json.object(), nil
+    end
     if method == "Target.detachFromTarget" and res then release_flat_session(session_id, false) end
     return res, cerr
   end
