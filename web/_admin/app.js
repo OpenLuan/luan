@@ -3463,7 +3463,8 @@ function reconcilePanelLayout() {
 }
 
 function bindPanelResizeHandle(handle) {
-    handle.addEventListener("mousedown", (event) => {
+    handle.addEventListener("pointerdown", (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
         event.preventDefault();
         const left = document.getElementById(handle.dataset.leftPanel);
         const right = document.getElementById(handle.dataset.rightPanel);
@@ -3473,6 +3474,8 @@ function bindPanelResizeHandle(handle) {
         const startX = event.clientX;
         const leftStart = left.offsetWidth;
         const rightStart = right.offsetWidth;
+        let finished = false;
+        try { handle.setPointerCapture(event.pointerId); } catch (e) {}
         startDrag("col-resize");
         const onMove = (moveEvent) => {
             const rawDelta = moveEvent.clientX - startX;
@@ -3488,15 +3491,22 @@ function bindPanelResizeHandle(handle) {
             right.style.flexGrow = "0";
         };
         const onUp = () => {
+            if (finished) return;
+            finished = true;
+            try { handle.releasePointerCapture(event.pointerId); } catch (e) {}
             endDrag();
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            handle.removeEventListener("pointermove", onMove);
+            handle.removeEventListener("pointerup", onUp);
+            handle.removeEventListener("pointercancel", onUp);
+            handle.removeEventListener("lostpointercapture", onUp);
             localStorage.setItem("panel_width:" + leftSpec.key, Math.round(left.offsetWidth));
             localStorage.setItem("panel_width:" + rightSpec.key, Math.round(right.offsetWidth));
             reconcilePanelLayout();
         };
-        document.addEventListener("mousemove", onMove);
-        document.addEventListener("mouseup", onUp);
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+        handle.addEventListener("lostpointercapture", onUp);
     });
 }
 
@@ -17585,6 +17595,11 @@ function endDrag() {
     document.body.style.cursor = "";
     document.querySelectorAll("iframe").forEach(f => f.style.pointerEvents = "");
 }
+// A pointer can be released inside an iframe or while the tab loses focus. In
+// either case the old mouseup-only cleanup may not run, leaving Preview inert.
+window.addEventListener("pointerup", endDrag, true);
+window.addEventListener("pointercancel", endDrag, true);
+window.addEventListener("blur", endDrag);
 
 // Chat resize handle (height)
 (function() {
@@ -17598,14 +17613,19 @@ function endDrag() {
     const saved = localStorage.getItem("chat_input_height");
     if (saved) inputArea.style.height = saved + "px";
 
-    let startY, startH;
-    handle.addEventListener("mousedown", (e) => {
+    let startY, startH, dragging = false;
+    handle.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
         startY = e.clientY;
         startH = inputArea.offsetHeight;
+        dragging = true;
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
         startDrag("row-resize");
-        document.addEventListener("mousemove", onMove);
-        document.addEventListener("mouseup", onUp);
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+        handle.addEventListener("lostpointercapture", onUp);
     });
     function onMove(e) {
         const delta = startY - e.clientY;
@@ -17615,10 +17635,15 @@ function endDrag() {
         const newH = Math.max(MIN_INPUT_HEIGHT, Math.min(maxInput, startH + delta));
         inputArea.style.height = newH + "px";
     }
-    function onUp() {
+    function onUp(e) {
+        if (!dragging) return;
+        dragging = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
         endDrag();
-        document.removeEventListener("mousemove", onMove);
-        document.removeEventListener("mouseup", onUp);
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onUp);
+        handle.removeEventListener("pointercancel", onUp);
+        handle.removeEventListener("lostpointercapture", onUp);
         localStorage.setItem("chat_input_height", inputArea.offsetHeight);
     }
 })();
@@ -17679,29 +17704,39 @@ function endDrag() {
         sidebar.style.width = saved + "px";
     }
 
-    let startX, startW;
-    handle.addEventListener("mousedown", (e) => {
+    let startX, startW, dragging = false;
+    handle.addEventListener("pointerdown", (e) => {
         if (sidebar.classList.contains("collapsed")) return;
+        if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
         startX = e.clientX;
         startW = sidebar.offsetWidth;
+        dragging = true;
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
         handle.classList.add("dragging");
         sidebar.classList.add("no-transition");
         startDrag("col-resize");
-        document.addEventListener("mousemove", onMove);
-        document.addEventListener("mouseup", onUp);
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+        handle.addEventListener("lostpointercapture", onUp);
     });
     function onMove(e) {
         const delta = e.clientX - startX;
         const newW = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, startW + delta));
         sidebar.style.width = newW + "px";
     }
-    function onUp() {
+    function onUp(e) {
+        if (!dragging) return;
+        dragging = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
         endDrag();
         handle.classList.remove("dragging");
         sidebar.classList.remove("no-transition");
-        document.removeEventListener("mousemove", onMove);
-        document.removeEventListener("mouseup", onUp);
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onUp);
+        handle.removeEventListener("pointercancel", onUp);
+        handle.removeEventListener("lostpointercapture", onUp);
         if (!sidebar.classList.contains("collapsed")) {
             localStorage.setItem("sidebar_width", sidebar.offsetWidth);
         }
