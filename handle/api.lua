@@ -946,6 +946,47 @@ require("process_completion").set_wake(function(owner)
         if not ok then print("[process-completion] resume failed: " .. tostring(err)) end
     end)()
 end)
+local fork_completion = require "fork_completion"
+fork_completion.set_wake(function(owner)
+    local tid = owner.thread_id or DEFAULT_THREAD_ID
+    local sk = ChatSession.session_key(owner.user_id, owner.slug, tid)
+    if completion_waking["fork:" .. sk] then return end
+    completion_waking["fork:" .. sk] = true
+    coroutine.wrap(function()
+        local ok, err = pcall(function()
+            while fork_completion.has(owner.user_id, owner.slug, tid) do
+                local current = ChatSession.get_chat_session(owner.user_id, owner.slug, tid)
+                if not current and not active_server_tools[sk]
+                    and ChatSession.count_running_threads_for_slug(owner.user_id, owner.slug) < MAX_RUNNING_THREADS_PER_SLUG then
+                    local site = ctxpool:safe(function(ctx)
+                        return ctx.site("one", "where user_id=? and slug=?", owner.user_id, owner.slug)
+                    end)
+                    local ch = site and get_slug_chat_db(owner.user_id, owner.slug)
+                    local thread = ch and ch:get_thread(tid)
+                    if not thread or thread.archived then
+                        fork_completion.clear(owner.user_id, owner.slug, tid)
+                        return
+                    end
+                    local cfg, cfg_err = fork_completion.resume_config(owner.user_id, owner.slug, tid)
+                    if not cfg then error(cfg_err or "fork completion config unavailable", 0) end
+                    local fork_tool_fns = nil
+                    if ch and type(AgentForkTools.build_closures) == "function" then
+                        fork_tool_fns = AgentForkTools.build_closures(
+                            owner.user_id, owner.slug, ch, cfg)
+                    end
+                    local result, resume_err = run_slug_agent_via_chat(owner.user_id, owner.slug, nil, cfg, nil,
+                        {thread_id=tid, background=false, reuse_system_prompt=true,
+                         fork_tool_fns=fork_tool_fns})
+                    if not result then error(resume_err or "fork completion resume failed", 0) end
+                else
+                    wait_poll.pause()
+                end
+            end
+        end)
+        completion_waking["fork:" .. sk] = nil
+        if not ok then print("[fork-completion] resume failed: " .. tostring(err)) end
+    end)()
+end)
 
 -- Main-thread fork collaboration (split to agent_fork_tools.lua).
 -- Wire session/runner deps once via_chat and session helpers exist above.

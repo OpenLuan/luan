@@ -579,6 +579,17 @@ function M.via_chat(user_id, slug, prompt, config, task, opts)
             sp = build_system_prompt(site_name, slug, uc.language, user_id, config.ai_context_length, tid)
         end
     end
+    if opts.fork_mode == true then
+        local fork_tip = "\n\n## Fork execution mode\n"
+            .. "You are running as a fork sub-agent. Do not create another fork. "
+            .. "Complete the assigned task and return a concise result to the parent agent."
+        if not sp or not sp:find("## Fork execution mode", 1, true) then
+            sp = (sp or "") .. fork_tip
+        end
+        if type(ch.set_last_system_prompt) == "function" and sp and sp ~= "" then
+            ch:set_last_system_prompt(tid, sp)
+        end
+    end
     table.insert(messages, { role = "system", content = sp or "" })
 
     local hdata = ch:load_for_ai(tid)

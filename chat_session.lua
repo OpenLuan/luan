@@ -13,6 +13,7 @@
 local chat_history = require "chat_history"
 local agent_tools = require "agent_tools"
 local json = require "fan.json"
+local fork_completion = require "fork_completion"
 
 local M = {}
 
@@ -399,6 +400,25 @@ function M.drain_slug_pending_into(user_id, slug, messages, ch, send_event, thre
             end
             return agent_tools.execute_tool(slug, "process", args, opts)
         end)
+    local fork_injected = fork_completion.drain(user_id, slug, tid, messages, ch,
+        function(assistant, tool)
+            assert(ch and ch.db, "chat db unavailable for fork completion")
+            assert(ch.db:exec("SAVEPOINT fork_completion") == 0, ch.db:errmsg())
+            local ok, err = pcall(function()
+                for _, msg in ipairs({assistant, tool}) do
+                    msg.thread_id = tid
+                    msg.id = assert(ch:append(msg, tid), "fork completion history append failed")
+                end
+                assert(ch.db:exec("RELEASE fork_completion") == 0, ch.db:errmsg())
+            end)
+            if not ok then
+                ch.db:exec("ROLLBACK TO fork_completion")
+                ch.db:exec("RELEASE fork_completion")
+                error(err, 0)
+            end
+        end,
+        send_event)
+    injected = injected or fork_injected
     local text = M.take_slug_pending(user_id, slug, true, tid)
     if not text then return injected end
     local user_msg = { role = "user", content = text, thread_id = tid }

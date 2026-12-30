@@ -16,6 +16,7 @@ local multimodal = require "multimodal"
 local agent_tools = require "agent_tools"
 local api_helpers = require "api_helpers"
 local providers_mod = require "providers"
+local fork_completion = require "fork_completion"
 
 local M = {}
 
@@ -365,6 +366,55 @@ function M.build_closures(user_id, slug, ch, config)
                 return { error = ap_err, thread_id = fork_tid, created = created or nil }
             end
         end
+        local function persist_and_broadcast(msg)
+            msg.thread_id = fork_tid
+            if type(persist_message) == "function" then
+                persist_message(ch, msg, fork_tid)
+            end
+            if type(broadcast_event) == "function" then
+                local ev = chat_history.message_event(msg)
+                local ok_enc, payload = pcall(json.encode, ev)
+                if ok_enc and type(payload) == "string" then
+                    broadcast_event(user_id, slug, "data: " .. payload .. "\n\n")
+                end
+            end
+        end
+
+        -- Give a newly created fork an explicit, closed tool-call context. Do
+        -- not copy the parent's live fork tool call: it is still open here and
+        -- may contain sibling calls without matching tool results.
+        if created then
+            local context_call_id = "fork_context_" .. tostring(fork_tid)
+            local context_args = json.encode({
+                action = "dispatch",
+                thread_id = fork_tid,
+                parent_thread_id = DEFAULT_THREAD_ID,
+            })
+            local context_result = json.encode({
+                ok = true,
+                fork_mode = true,
+                thread_id = fork_tid,
+                parent_thread_id = DEFAULT_THREAD_ID,
+                ephemeral = true,
+                tip = "You are running as a fork sub-agent. Do not create another fork. Complete the assigned task and return a concise result to the parent agent.",
+            })
+            persist_and_broadcast({
+                role = "assistant",
+                content = nil,
+                tool_calls = {{
+                    id = context_call_id,
+                    type = "function",
+                    ["function"] = { name = "fork", arguments = context_args },
+                }},
+            })
+            persist_and_broadcast({
+                role = "tool",
+                content = context_result,
+                tool_call_id = context_call_id,
+                name = "fork",
+            })
+        end
+
         local user_msg = { role = "user", content = user_content, thread_id = fork_tid }
         if type(persist_message) == "function" then
             persist_message(ch, user_msg, fork_tid)
@@ -385,9 +435,15 @@ function M.build_closures(user_id, slug, ch, config)
         -- complete the coroutine fully; surface them instead of lying with running=true.
         -- pcall(fn,...) keeps only the first return, so capture content/err inside.
         local dispatch_tid = fork_tid
+        local completion_job = fork_completion.register({
+            user_id = user_id,
+            slug = slug,
+            thread_id = DEFAULT_THREAD_ID,
+        }, dispatch_tid, config)
         local start_err = nil
         local completed_sync = false
         if type(run_slug_agent_via_chat) ~= "function" then
+            fork_completion.cancel(dispatch_tid)
             return { error = "fork runner unavailable", thread_id = fork_tid, created = created or nil }
         end
         coroutine.wrap(function()
@@ -395,6 +451,7 @@ function M.build_closures(user_id, slug, ch, config)
             local ok_r, res_or_err = pcall(function()
                 local content, err = run_slug_agent_via_chat(user_id, slug, nil, cfg, nil, {
                     thread_id = dispatch_tid,
+                    fork_mode = true,
                 })
                 if content == nil and err then
                     start_err = err
@@ -410,6 +467,9 @@ function M.build_closures(user_id, slug, ch, config)
             elseif start_err then
                 print("[fork_dispatch] runner failed on " .. tostring(dispatch_tid)
                     .. ": " .. tostring(start_err))
+            end
+            if completion_job then
+                fork_completion.completed(completion_job)
             end
         end)()
 
@@ -451,8 +511,19 @@ function M.build_closures(user_id, slug, ch, config)
         if not meta then
             return { error = "fork thread not found: " .. fork_tid }
         end
+        local claimed = fork_completion.take_result(user_id, slug, DEFAULT_THREAD_ID, fork_tid, ch)
+        if claimed then
+            claimed.ephemeral = meta.ephemeral == true
+            return claimed
+        end
         if get_chat_session and get_chat_session(user_id, slug, fork_tid) then
-            return { ok = true, pending = true, thread_id = fork_tid, ephemeral = meta.ephemeral == true }
+            return {
+                ok = true,
+                pending = true,
+                thread_id = fork_tid,
+                ephemeral = meta.ephemeral == true,
+                hint = "fork is still running; do not call fork result repeatedly; completion will be actively notified",
+            }
         end
 
         local msgs = ch:load_for_ai(fork_tid) or {}
@@ -552,6 +623,7 @@ function M.build_closures(user_id, slug, ch, config)
                 clear_chat_session(user_id, slug, fork_tid)
             end
         end
+        fork_completion.cancel(fork_tid)
         if type(clear_slug_pending) == "function" then
             clear_slug_pending(user_id, slug, fork_tid)
         end
