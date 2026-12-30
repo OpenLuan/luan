@@ -110,10 +110,10 @@
                     <button class="config-tab active" data-tab="general">General</button>
                     <button class="config-tab" data-tab="file-manager">File Manager</button>
                     <button class="config-tab" data-tab="quick-replies">Quick Replies</button>
-                    <button class="config-tab" data-tab="account">Account</button>
+                    <button class="config-tab" data-tab="account" data-i18n="Account">Account</button>
                     <button class="config-tab" data-tab="ai">Providers</button>
                     <button class="config-tab" data-tab="keyboard">Keyboard</button>
-                    <button class="config-tab" data-tab="messaging">Messaging</button>
+                    <button class="config-tab" data-tab="messaging" data-i18n="Messaging">Messaging</button>
                     <button class="config-tab hidden" data-tab="mcp" id="tab-mcp">MCP Servers</button>
                     <button class="config-tab hidden" data-tab="service-connections" id="tab-service-connections">Service Connections</button>
                     <button class="config-tab hidden" data-tab="sandbox" id="tab-sandbox">Sandbox</button>
@@ -128,8 +128,8 @@
                     <div class="config-tab-content active" data-tab="general">
                         <div class="config-tab-scroll">
                         <div class="config-section">
-                            <label>Root Redirect<select id="cfg-root-redirect"></select></label>
-                            <p class="hint">Select which site to serve at /. Default redirects to admin panel.</p>
+                            <label><span data-i18n="Home page">Home page</span><select id="cfg-root-redirect"></select></label>
+                            <p class="hint" data-i18n="Choose which site opens at the root URL /. The default opens the admin panel.">Choose which site opens at the root URL /. The default opens the admin panel.</p>
                         </div>
                         <div class="config-section">
                             <label>Input History Size<input type="number" id="cfg-input-history-size" min="0" max="10000" step="100"></label>
@@ -140,26 +140,26 @@
                             <p class="hint">Your local timezone (cron schedules, time displays, expiry times). Default: UTC.</p>
                         </div>
                         <div class="config-section">
-                            <label>Agent Max Iterations<input type="number" id="cfg-agent-max-iter" placeholder="100" min="1"></label>
-                            <p class="hint">Maximum tool call rounds per chat message (default: 100)</p>
+                            <label><span data-i18n="Agent Tool Call Limit">Agent Tool Call Limit</span><input type="number" id="cfg-agent-max-iter" placeholder="100" min="1"></label>
+                            <p class="hint" data-i18n="Maximum tool call rounds per chat message (default: 100)">Maximum tool call rounds per chat message (default: 100)</p>
                         </div>
                         <div class="config-section">
                             <label>AI Request Timeout<input type="number" id="cfg-ai-timeout" placeholder="300" min="30" max="600"></label>
-                            <p class="hint">Seconds before an AI streaming request times out (default: 300)</p>
+                            <p class="hint" data-i18n="Maximum time allowed for one AI response, in seconds. The response must finish within this time; receiving partial output does not reset the limit. Default: 300.">Maximum time allowed for one AI response, in seconds. The response must finish within this time; receiving partial output does not reset the limit. Default: 300.</p>
                         </div>
                         <div class="config-section">
-                            <label>AI Timeout Retries<input type="number" id="cfg-ai-retries" placeholder="1" min="0" max="5"></label>
-                            <p class="hint">Number of retries on timeout (only if no content received yet, default: 1)</p>
+                            <label>AI Timeout Retries<input type="number" id="cfg-ai-retries" placeholder="10" min="0" max="10"></label>
+                            <p class="hint" data-i18n="Number of automatic retries after an AI request fails. Retries stop once usable response content has been produced. Default: 10.">Number of automatic retries after an AI request fails. Retries stop once usable response content has been produced. Default: 10.</p>
                             <label><span data-i18n="Fixed Retry Delay (ms)">Fixed Retry Delay (ms)</span><input type="number" id="cfg-ai-retry-delay-ms" placeholder="0" min="0" step="1"></label>
-                            <p class="hint" data-i18n="Fixed delay between timeout retries in integer milliseconds; positive values use a 100ms minimum; 0 keeps quadratic backoff.">Fixed delay between timeout retries in integer milliseconds; positive values use a 100ms minimum; 0 keeps quadratic backoff.</p>
+                            <p class="hint" data-i18n="Delay before retrying a timed-out AI request. Set to 0 to use the default increasing delay.">Delay before retrying a timed-out AI request. Set to 0 to use the default increasing delay.</p>
                         </div>
                         <div class="config-section">
                             <label><span data-i18n="Tool Call Timeout">Tool Call Timeout</span><input type="number" id="cfg-tool-timeout" placeholder="290" min="1" step="1"></label>
-                            <p class="hint" data-i18n="Tool runtime limit in seconds across your sites, including foreground Bash (default: 290). Larger values are allowed. Bash timeout_ms still defaults to 30 seconds and is capped by this setting; background Bash is unchanged.">Tool runtime limit in seconds across your sites, including foreground Bash (default: 290). Larger values are allowed. Bash timeout_ms still defaults to 30 seconds and is capped by this setting; background Bash is unchanged.</p>
+                            <p class="hint" data-i18n="Maximum timeout in seconds for each foreground tool call across your sites. Applies to Lua execution, module calls, HTTP requests, and foreground Bash. Each tool may use a shorter default. Background Bash and MCP calls use separate timeout rules. Default: 290.">Maximum timeout in seconds for each foreground tool call across your sites. Applies to Lua execution, module calls, HTTP requests, and foreground Bash. Each tool may use a shorter default. Background Bash and MCP calls use separate timeout rules. Default: 290.</p>
                         </div>
                         <div class="config-section">
-                            <label>exec_js Mode<select id="cfg-exec-js-mode"><option value="auto_deny">Auto Deny (require approval)</option><option value="auto_approve">Auto Approve</option></select></label>
-                            <p class="hint">Controls whether exec_js tool calls require user approval or run automatically</p>
+                            <label><span data-i18n="Browser script approval">Browser script approval</span><select id="cfg-exec-js-mode"><option value="auto_deny" data-i18n="Ask before running">Ask before running</option><option value="auto_approve" data-i18n="Run automatically">Run automatically</option></select></label>
+                            <p class="hint" data-i18n="Choose whether browser-side scripts requested by the agent need your approval before they run.">Choose whether browser-side scripts requested by the agent need your approval before they run.</p>
                         </div>
                         <div class="config-section">
                             <span class="config-label" data-i18n="Finish notifications">Finish notifications</span>
@@ -194,16 +194,16 @@
                             <p class="hint">Preferred response language for AI agents</p>
                         </div>
                         <div class="config-section">
-                            <label>Workspace Agent Provider<span class="provider-model-row"><select id="cfg-default-provider-ws-agent"><option value="">Auto</option></select><select id="cfg-default-model-ws-agent" class="model-sub-select hidden"></select></span></label>
+                            <label><span data-i18n="Workspace Agent Provider">Workspace Agent Provider</span><span class="provider-model-row"><select id="cfg-default-provider-ws-agent"><option value="">Auto</option></select><select id="cfg-default-model-ws-agent" class="model-sub-select hidden"></select></span></label>
                         </div>
                         <div class="config-section">
-                            <label>Slug Agent Provider<span class="provider-model-row"><select id="cfg-default-provider-slug-agent"><option value="">Auto</option></select><select id="cfg-default-model-slug-agent" class="model-sub-select hidden"></select></span></label>
+                            <label><span data-i18n="Site Agent Provider">Site Agent Provider</span><span class="provider-model-row"><select id="cfg-default-provider-slug-agent"><option value="">Auto</option></select><select id="cfg-default-model-slug-agent" class="model-sub-select hidden"></select></span></label>
                         </div>
                         <div class="config-section">
-                            <label>Cron Agent Provider<span class="provider-model-row"><select id="cfg-default-provider-cron"><option value="">Auto</option></select><select id="cfg-default-model-cron" class="model-sub-select hidden"></select></span></label>
+                            <label><span data-i18n="Scheduled Agent Provider">Scheduled Agent Provider</span><span class="provider-model-row"><select id="cfg-default-provider-cron"><option value="">Auto</option></select><select id="cfg-default-model-cron" class="model-sub-select hidden"></select></span></label>
                         </div>
                         <div class="config-section">
-                            <label>Handler ai_client<span class="provider-model-row"><select id="cfg-default-provider-ai-client"><option value="">Auto</option></select><select id="cfg-default-model-ai-client" class="model-sub-select hidden"></select></span></label>
+                            <label><span data-i18n="Handler AI Provider">Handler AI Provider</span><span class="provider-model-row"><select id="cfg-default-provider-ai-client"><option value="">Auto</option></select><select id="cfg-default-model-ai-client" class="model-sub-select hidden"></select></span></label>
                         </div>
                         <div class="config-section">
                             <label><span data-i18n="Fork Default Provider">Fork Default Provider</span><select id="cfg-default-provider-fork"><option value="">Auto</option></select></label>
@@ -229,8 +229,8 @@
                         <div class="config-tab-scroll">
                             <div class="config-section">
                                 <h3 data-i18n="Caches">Caches</h3>
-                                <p class="hint" data-i18n="Process-wide rebuildable caches only. Clearing preserves chats, files, credentials, drafts and active connections.">Process-wide rebuildable caches only. Clearing preserves chats, files, credentials, drafts and active connections.</p>
-                                <p class="hint" data-i18n="Limits are entry counts. 0 disables caching. Byte usage is payload size where measurable, not total Lua memory. Caches may refill immediately.">Limits are entry counts. 0 disables caching. Byte usage is payload size where measurable, not total Lua memory. Caches may refill immediately.</p>
+                                <p class="hint" data-i18n="These are rebuildable caches used by the running service. Clearing them does not delete chats, files, credentials, drafts, or active connections.">These are rebuildable caches used by the running service. Clearing them does not delete chats, files, credentials, drafts, or active connections.</p>
+                                <p class="hint" data-i18n="Limits are counts of cached items. Set a limit to 0 to disable that cache. Caches may start filling again immediately after they are cleared.">Limits are counts of cached items. Set a limit to 0 to disable that cache. Caches may start filling again immediately after they are cleared.</p>
                                 <div class="cache-toolbar">
                                     <button type="button" id="btn-cache-refresh" data-i18n="Refresh">Refresh</button>
                                     <button type="button" id="btn-cache-save" class="cache-save-button" data-i18n="Save limits">Save limits</button>
@@ -266,13 +266,13 @@
                         <div class="config-section">
                             <span class="config-label" data-i18n="File Manager">File Manager</span>
                             <p class="hint" data-i18n="These settings apply to the File Manager and agent file listings across all sites.">These settings apply to the File Manager and agent file listings across all sites.</p>
-                            <label class="config-check-row"><input type="checkbox" id="cfg-file-manager-show-dotfiles"><span data-i18n="Show dotfiles">Show dotfiles</span></label>
-                            <p class="hint" data-i18n="Show files and directories whose names start with a dot. . and .. are never shown.">Show files and directories whose names start with a dot. <code>.</code> and <code>..</code> are never shown.</p>
+                            <label class="config-check-row"><input type="checkbox" id="cfg-file-manager-show-dotfiles"><span data-i18n="Show dotfiles">Show hidden files</span></label>
+                            <p class="hint" data-i18n="Show hidden files and folders whose names start with a dot. The current-folder entries are never shown.">Show hidden files and folders whose names start with a dot. The current-folder entries are never shown.</p>
                             <label class="config-check-row"><input type="checkbox" id="cfg-file-manager-confirm-unsupported" checked><span data-i18n="Confirm before opening unsupported files">Confirm before opening unsupported files</span></label>
-                            <p class="hint" data-i18n="Show one warning before opening files with unsupported extensions; binary content may display incorrectly or be corrupted if saved.">Show one warning before opening files with unsupported extensions; binary content may display incorrectly or be corrupted if saved.</p>
+                            <p class="hint" data-i18n="Show a warning before opening files with unsupported extensions. Binary files may display incorrectly or be damaged if saved.">Show a warning before opening files with unsupported extensions. Binary files may display incorrectly or be damaged if saved.</p>
                             <label for="cfg-file-manager-text-patterns" data-i18n="Filename patterns without binary warnings">Filename patterns without binary warnings</label>
                             <textarea id="cfg-file-manager-text-patterns" rows="7" spellcheck="false"></textarea>
-                            <p class="hint" data-i18n="One pattern per line, case-sensitive, filename only. * matches any characters; ? matches one character. Empty means no exemptions. Matching skips only the warning, not content validation. Maximum 100 patterns, 256 bytes each; no paths or control characters.">One pattern per line, case-sensitive, filename only. * matches any characters; ? matches one character. Empty means no exemptions. Matching skips only the warning, not content validation. Maximum 100 patterns, 256 bytes each; no paths or control characters.</p>
+                            <p class="hint" data-i18n="Enter one filename pattern per line. * matches any characters and ? matches one character. Leave empty to keep warnings for all filenames. Matching only hides the warning; file validation still applies.">Enter one filename pattern per line. <code>*</code> matches any characters and <code>?</code> matches one character. Leave empty to keep warnings for all filenames. Matching only hides the warning; file validation still applies.</p>
                             <button type="button" id="btn-file-manager-default-patterns" data-i18n="Restore default filename patterns">Restore default filename patterns</button>
                             <p class="hint" id="cfg-file-manager-save-status" role="status" aria-live="polite"></p>
                         </div>
@@ -291,7 +291,7 @@
                     <div class="config-tab-content" data-tab="quick-replies">
                         <div class="config-section">
                             <span class="config-label" data-i18n="Quick Replies">Quick Replies</span>
-                            <p class="hint" data-i18n="Custom phrases shared across all sites. Click a chip under the chat input to send instantly. Changes save immediately. Provider/model and Compact first are optional per reply; Compact first summarizes the conversation before sending.">Custom phrases shared across all sites. Click a chip under the chat input to send instantly. Changes save immediately. Provider/model and Compact first are optional per reply; Compact first summarizes the conversation before sending.</p>
+                            <p class="hint" data-i18n="Add reusable messages that appear below the chat box on all sites. Click a message to send it immediately. Changes are saved automatically.">Add reusable messages that appear below the chat box on all sites. Click a message to send it immediately. Changes are saved automatically.</p>
                             <div id="cfg-quick-replies-list" class="cfg-quick-replies-list"></div>
                             <div class="cfg-quick-reply-add">
                                 <input type="text" id="cfg-quick-reply-input" placeholder="New quick reply..." maxlength="500">
@@ -316,23 +316,23 @@
                     </div>
                     <div class="config-tab-content" data-tab="account">
                         <div class="config-section">
-                            <h3>Change Password</h3>
-                            <input type="password" id="account-new-pass" placeholder="New password (min 4 chars)">
-                            <input type="password" id="account-confirm-pass" placeholder="Confirm new password">
-                            <button type="button" id="btn-change-password">Update Password</button>
+                            <h3 data-i18n="Change Password">Change Password</h3>
+                            <input type="password" id="account-new-pass" data-i18n-placeholder="New password (min 4 chars)" placeholder="New password (min 4 chars)">
+                            <input type="password" id="account-confirm-pass" data-i18n-placeholder="Confirm new password" placeholder="Confirm new password">
+                            <button type="button" id="btn-change-password" data-i18n="Update Password">Update Password</button>
                             <span id="account-pass-msg" style="font-size:13px;margin-left:8px"></span>
                         </div>
                         <div class="config-section">
-                            <h3>API Tokens</h3>
-                            <p class="hint">Use tokens with <code>Authorization: Bearer &lt;token&gt;</code>, <code>X-API-Key: &lt;token&gt;</code>, or HTTP Basic Auth (GitHub PAT style — <code>curl -u :&lt;token&gt;</code>; the username is ignored) for programmatic access. Tokens with no permissions have no access.</p>
+                            <h3 data-i18n="API Tokens">API Tokens</h3>
+                            <p class="hint" data-i18n="API tokens provide programmatic access. Each token only works within the permissions and sites selected for it. Treat tokens like passwords and revoke them if exposed.">API tokens provide programmatic access. Each token only works within the permissions and sites selected for it. Treat tokens like passwords and revoke them if exposed.</p>
                             <div id="api-tokens-list"></div>
-                            <button type="button" id="btn-create-api-token" style="margin-top:8px">Create Token</button>
+                            <button type="button" id="btn-create-api-token" style="margin-top:8px" data-i18n="Create Token">Create Token</button>
                         </div>
                         <div class="config-section">
-                            <h3>Logout</h3>
-                            <p class="hint">Log out of the current session, or log out all devices to invalidate all sessions for your account.</p>
-                            <label style="display:flex;align-items:center;gap:6px;margin:8px 0"><input type="checkbox" id="logout-all-check"> Logout all devices</label>
-                            <button id="btn-logout">Logout</button>
+                            <h3 data-i18n="Logout">Logout</h3>
+                            <p class="hint" data-i18n="Log out of the current session, or log out all devices to invalidate all sessions for your account.">Log out of the current session, or log out all devices to invalidate all sessions for your account.</p>
+                            <label style="display:flex;align-items:center;gap:6px;margin:8px 0"><input type="checkbox" id="logout-all-check"> <span data-i18n="Logout all devices">Logout all devices</span></label>
+                            <button id="btn-logout" data-i18n="Logout">Logout</button>
                         </div>
                     </div>
                     <div class="config-tab-content" data-tab="ai">
@@ -366,145 +366,144 @@
                     <div class="config-tab-content" data-tab="messaging">
                         <div class="config-section im-hero">
                             <div class="ai-providers-header">
-                                <h3>Messaging</h3>
-                                <button type="button" id="btn-im-refresh">Refresh</button>
+                                <h3 data-i18n="Messaging">Messaging</h3>
+                                <button type="button" id="btn-im-refresh" data-i18n="Refresh">Refresh</button>
                             </div>
-                            <p class="hint">Connect Telegram or WeChat. Each peer gets a stable <strong>IM fork</strong> tab (not mixed into Main). Default agent is Workspace Agent (<code>__workspace_agent__</code>); you can bind a peer to a business site slug. Accounts and bindings are per-user.</p>
+                            <p class="hint" data-i18n="Connect Telegram or WeChat to chat with your agents. Telegram contacts can be sent to the Workspace Agent or a selected site. Accounts and contact links belong to the current user.">Connect Telegram or WeChat to chat with your agents. Telegram contacts can be sent to the Workspace Agent or a selected site. Accounts and contact links belong to the current user.</p>
                             <div id="im-status-line" class="im-status-line" aria-live="polite"></div>
                         </div>
 
                         <!-- Read-only lists (status) -->
                         <div class="config-section">
                             <div class="ai-providers-header">
-                                <h3>Connected accounts</h3>
+                                <h3 data-i18n="Connected accounts">Connected accounts</h3>
                             </div>
                             <div id="im-accounts-list" class="im-card-list"></div>
                         </div>
                         <div class="config-section">
                             <div class="ai-providers-header">
-                                <h3>Linked peers</h3>
+                                <h3 data-i18n="Linked contacts">Linked contacts</h3>
                             </div>
-                            <p class="hint im-section-hint">WeChat: auto-linked from QR scan. Telegram / Fake: use <strong>Link peer</strong> below (Settings approve — no webhook required to bind). Set <code>target_slug</code> per peer (default <code>__workspace_agent__</code>).</p>
+                            <p class="hint im-section-hint" data-i18n="WeChat contacts are linked automatically after QR authorization. For Telegram, use Link contact below. Choose the Workspace Agent or a site as the destination for each contact.">WeChat contacts are linked automatically after QR authorization. For Telegram, use Link contact below. Choose the Workspace Agent or a site as the destination for each contact.</p>
                             <div id="im-bindings-list" class="im-card-list"></div>
                         </div>
 
                         <!-- Setup forms (actions), visually separated from lists -->
                         <div class="config-section im-setup">
-                            <h3 class="im-setup-title">Connect a channel</h3>
+                            <h3 class="im-setup-title" data-i18n="Connect a channel">Connect a channel</h3>
                             <div class="im-setup-grid">
                                 <div class="im-setup-card">
                                     <div class="im-setup-card-head">
                                         <span class="im-channel-badge im-channel-tg">Telegram</span>
-                                        <span class="hint">Bot API · long poll</span>
+                                        <span class="hint" data-i18n="Telegram messages">Telegram messages</span>
                                     </div>
-                                    <p class="hint">Paste a bot token from @BotFather. Save starts <strong>getUpdates</strong> polling (works on LAN — no public webhook). Optional: register HTTPS webhook later for production push.</p>
+                                    <p class="hint" data-i18n="Enter a bot token from BotFather. Saving starts receiving messages on this server; no public webhook is required. You can configure a webhook later if you need production push delivery.">Enter a bot token from BotFather. Saving starts receiving messages on this server; no public webhook is required. You can configure a webhook later if you need production push delivery.</p>
                                     <label class="im-field">
-                                        <span>Bot token</span>
+                                        <span data-i18n="Bot token">Bot token</span>
                                         <input type="password" id="im-tg-token" placeholder="123456:AA…" autocomplete="off" spellcheck="false">
                                     </label>
                                     <label class="im-field">
-                                        <span>Account id <em>(optional)</em></span>
-                                        <input type="text" id="im-tg-account-id" placeholder="Default: bot id from token" autocomplete="off">
+                                        <span data-i18n="Account ID">Account ID <em data-i18n="(optional)">(optional)</em></span>
+                                        <input type="text" id="im-tg-account-id" placeholder="Default: bot ID from token" data-i18n-placeholder="Default: bot ID from token" autocomplete="off">
                                     </label>
                                     <div class="im-setup-actions">
-                                        <button type="button" id="btn-im-add-telegram" class="im-btn-primary">Save bot</button>
+                                        <button type="button" id="btn-im-add-telegram" class="im-btn-primary" data-i18n="Save bot">Save bot</button>
                                         <span id="im-tg-msg" class="im-inline-msg"></span>
                                     </div>
                                 </div>
                                 <div class="im-setup-card">
                                     <div class="im-setup-card-head">
                                         <span class="im-channel-badge im-channel-wx">WeChat</span>
-                                        <span class="hint">iLink · long poll</span>
+                                        <span class="hint" data-i18n="WeChat authorization">WeChat authorization</span>
                                     </div>
-                                    <p class="hint">Scan the QR with WeChat to authorize. The scanning WeChat account is auto-linked as your peer — no bind code. Then chat in that WeChat session.</p>
+                                    <p class="hint" data-i18n="Scan the QR code with WeChat to authorize this account. The account used for scanning is linked automatically.">Scan the QR code with WeChat to authorize this account. The account used for scanning is linked automatically.</p>
                                     <div class="im-setup-actions">
-                                        <button type="button" id="btn-im-weixin-login" class="im-btn-primary">Show QR code</button>
+                                        <button type="button" id="btn-im-weixin-login" class="im-btn-primary" data-i18n="Show QR code">Show QR code</button>
                                         <span id="im-weixin-msg" class="im-inline-msg"></span>
                                     </div>
                                     <div id="im-weixin-qr" class="im-weixin-qr hidden"></div>
                                     <div class="im-row hidden" id="im-weixin-verify-row">
-                                        <input type="text" id="im-weixin-verify" placeholder="Verify code from phone" autocomplete="off">
-                                        <button type="button" id="btn-im-weixin-verify">Submit</button>
+                                        <input type="text" id="im-weixin-verify" placeholder="Verify code from phone" data-i18n-placeholder="Verify code from phone" autocomplete="off">
+                                        <button type="button" id="btn-im-weixin-verify" data-i18n="Submit">Submit</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="config-section im-setup">
-                            <h3 class="im-setup-title">Link a peer</h3>
+                            <h3 class="im-setup-title" data-i18n="Link a contact">Link a contact</h3>
                             <div class="im-setup-card im-setup-card-wide">
-                                <p class="hint im-link-hint">No webhook needed to bind. Choose bot + peer, pick where chats go, then link. Open the bot chat once so Telegram <code>getChat</code> can resolve the user.</p>
+                                <p class="hint im-link-hint" data-i18n="No public webhook is needed for binding. Choose a bot and contact, select the chat destination, then link them. Open the bot chat once so Telegram can identify the contact.">No public webhook is needed for binding. Choose bot + contact, pick where chats go, then link. Open the bot chat once so Telegram can identify the contact.</p>
                                 <div class="im-link-form">
                                     <div class="im-link-section">
-                                        <div class="im-link-section-label">Peer</div>
+                                        <div class="im-link-section-label" data-i18n="Contact">Contact</div>
                                         <div class="im-link-grid im-link-grid-peer">
                                             <label class="im-field">
-                                                <span>Channel</span>
+                                                <span data-i18n="Channel">Channel</span>
                                                 <select id="im-bind-channel">
                                                     <option value="telegram">Telegram</option>
-                                                    <option value="fake">Fake (dev)</option>
                                                 </select>
                                             </label>
                                             <label class="im-field">
-                                                <span>Bot account</span>
+                                                <span data-i18n="Bot account">Bot account</span>
                                                 <select id="im-link-account"></select>
                                             </label>
                                             <label class="im-field">
-                                                <span>Peer id</span>
-                                                <input type="text" id="im-link-peer" placeholder="e.g. 123456789" autocomplete="off" spellcheck="false">
+                                                <span data-i18n="Contact ID">Contact ID</span>
+                                                <input type="text" id="im-link-peer" placeholder="e.g. 123456789" data-i18n-placeholder="e.g. 123456789" autocomplete="off" spellcheck="false">
                                             </label>
                                             <label class="im-field">
-                                                <span>Display name <em>optional</em></span>
-                                                <input type="text" id="im-link-display" placeholder="Tab title" autocomplete="off">
+                                                <span data-i18n="Display name">Display name <em data-i18n="optional">optional</em></span>
+                                                <input type="text" id="im-link-display" placeholder="Tab title" data-i18n-placeholder="Tab title" autocomplete="off">
                                             </label>
                                         </div>
                                     </div>
                                     <div class="im-link-section">
-                                        <div class="im-link-section-label">Agent target</div>
+                                        <div class="im-link-section-label" data-i18n="Agent target">Agent target</div>
                                         <div class="im-link-grid im-link-grid-agent">
                                             <label class="im-field">
-                                                <span>Workspace or site</span>
-                                                <select id="im-link-target" aria-label="Agent target slug"></select>
+                                                <span data-i18n="Workspace or site">Workspace or site</span>
+                                                <select id="im-link-target" aria-label="Agent target site"></select>
                                             </label>
                                             <label class="im-field">
-                                                <span>Custom slug <em>optional override</em></span>
-                                                <input type="text" id="im-link-target-custom" placeholder="Type a site slug" autocomplete="off" spellcheck="false">
+                                                <span data-i18n="Custom site identifier">Custom site identifier <em data-i18n="optional override">optional override</em></span>
+                                                <input type="text" id="im-link-target-custom" placeholder="Type a site identifier" data-i18n-placeholder="Type a site identifier" autocomplete="off" spellcheck="false">
                                             </label>
                                         </div>
                                     </div>
                                     <div class="im-link-footer">
                                         <label class="im-field im-check">
                                             <input type="checkbox" id="im-link-skip-resolve">
-                                            <span>Skip getChat (force bind if bot never saw this user)</span>
+                                            <span data-i18n="Skip contact verification (force link if the bot has not seen this contact)">Skip contact verification (force link if the bot has not seen this contact)</span>
                                         </label>
                                         <div class="im-link-footer-actions">
                                             <div id="im-link-msg" class="im-inline-msg"></div>
-                                            <button type="button" id="btn-im-link-peer" class="im-btn-primary im-btn-cta">Link peer</button>
+                                            <button type="button" id="btn-im-link-peer" class="im-btn-primary im-btn-cta" data-i18n="Link contact">Link contact</button>
                                         </div>
                                     </div>
                                 </div>
                                 <details class="im-advanced">
-                                    <summary>Advanced · bind code / <code>/start CODE</code> (needs public webhook)</summary>
-                                    <p class="hint">Only when Telegram can POST to your webhook. Generate a code, message the bot <code>/start CODE</code>, or complete manually.</p>
+                                    <summary data-i18n="Advanced · bind code / (needs public webhook)">Advanced · bind code / (needs public webhook)</summary>
+                                    <p class="hint" data-i18n="Only when Telegram can POST to your webhook. Generate a code, message the bot /start CODE, or complete manually.">Only when Telegram can POST to your webhook. Generate a code, message the bot <code>/start CODE</code>, or complete manually.</p>
                                     <div class="im-link-advanced-actions">
-                                        <button type="button" id="btn-im-bind-code" class="im-btn-primary">Generate code</button>
+                                        <button type="button" id="btn-im-bind-code" class="im-btn-primary" data-i18n="Generate code">生成绑定码</button>
                                     </div>
                                     <div id="im-bind-code-out" class="im-bind-code-out"></div>
                                     <div class="im-link-grid im-link-grid-advanced">
                                         <label class="im-field">
-                                            <span>Code</span>
-                                            <input type="text" id="im-complete-code" placeholder="Bind code" autocomplete="off">
+                                            <span data-i18n="Code">绑定码</span>
+                                            <input type="text" id="im-complete-code" placeholder="Bind code" data-i18n-placeholder="Bind code" autocomplete="off">
                                         </label>
                                         <label class="im-field">
-                                            <span>Account id</span>
-                                            <input type="text" id="im-complete-account" placeholder="account_id" autocomplete="off">
+                                            <span data-i18n="Account ID">账户 ID</span>
+                                            <input type="text" id="im-complete-account" placeholder="Account ID" data-i18n-placeholder="Account ID" autocomplete="off">
                                         </label>
                                         <label class="im-field">
-                                            <span>Peer id</span>
-                                            <input type="text" id="im-complete-peer" placeholder="chat id" autocomplete="off">
+                                            <span data-i18n="Contact ID">联系人 ID</span>
+                                            <input type="text" id="im-complete-peer" placeholder="Chat ID" data-i18n-placeholder="Chat ID" autocomplete="off">
                                         </label>
                                         <div class="im-link-advanced-submit">
-                                            <button type="button" id="btn-im-complete-bind" class="im-btn-primary">Complete with code</button>
+                                            <button type="button" id="btn-im-complete-bind" class="im-btn-primary" data-i18n="Complete with code">使用绑定码完成</button>
                                         </div>
                                     </div>
                                 </details>
@@ -518,8 +517,8 @@
                                 <h3>MCP Servers</h3>
                                 <button type="button" id="btn-add-mcp-server">+ Add Server</button>
                             </div>
-                            <p class="hint" data-i18n="Configure MCP (Model Context Protocol) servers. Only root users can manage these.">Configure MCP (Model Context Protocol) servers. Only root users can manage these.</p>
-                            <p class="hint" data-i18n="MCP servers require explicit slug access. Existing servers without grants are denied until authorized.">MCP servers require explicit slug access. Existing servers without grants are denied until authorized.</p>
+                            <p class="hint" data-i18n="Connect external tools and services through MCP. Only root users can manage these connections.">Connect external tools and services through MCP. Only root users can manage these connections.</p>
+                            <p class="hint" data-i18n="Each MCP connection must be explicitly authorized for the sites that may use it. Existing connections without authorization remain unavailable.">Each MCP connection must be explicitly authorized for the sites that may use it. Existing connections without authorization remain unavailable.</p>
                             <div id="mcp-servers-list"></div>
                         </div>
                     </div>
@@ -535,26 +534,26 @@
                     </div>
                     <div class="config-tab-content" data-tab="sandbox">
                         <div class="config-section">
-                            <h3>Per-Call Instruction Limit</h3>
-                            <p class="hint">Maximum instructions allowed per single handler/module/cron execution. Prevents infinite loops and runaway code.</p>
-                            <label>CPU Time (seconds)<input type="number" id="cfg-sandbox-timeout" step="0.01" min="0.01" max="10"></label>
-                            <p class="hint">Enter desired per-call CPU time limit, click Calculate to benchmark this server and convert to instructions.</p>
+                            <h3 data-i18n="Per-Call Instruction Limit">Per-Call Instruction Limit</h3>
+                            <p class="hint" data-i18n="Maximum instructions allowed per single handler/module/cron execution. Prevents infinite loops and runaway code.">Maximum instructions allowed per single handler/module/cron execution. Prevents infinite loops and runaway code.</p>
+                            <label><span data-i18n="CPU Time (seconds)">CPU Time (seconds)</span><input type="number" id="cfg-sandbox-timeout" step="0.01" min="0.01" max="10"></label>
+                            <p class="hint" data-i18n="Enter desired per-call CPU time limit, click Calculate to benchmark this server and convert to instructions.">Enter desired per-call CPU time limit, click Calculate to benchmark this server and convert to instructions.</p>
                             <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
-                                <button type="button" id="btn-calc-instructions">Calculate</button>
+                                <button type="button" id="btn-calc-instructions" data-i18n="Calculate">Calculate</button>
                                 <span id="sandbox-calc-result" style="font-size:12px;color:#666"></span>
                             </div>
-                            <label>Max Instructions Per Call<input type="number" id="cfg-max-instructions" min="100000" step="100000"></label>
-                            <p class="hint">Instruction count limit per single execution (default: 10,000,000).</p>
+                            <label><span data-i18n="Max Instructions Per Call">Max Instructions Per Call</span><input type="number" id="cfg-max-instructions" min="100000" step="100000"></label>
+                            <p class="hint" data-i18n="Instruction count limit per single execution (default: 10,000,000).">Instruction count limit per single execution (default: 10,000,000).</p>
                         </div>
                         <div class="config-section">
                             <h3 data-i18n="HTTP Backend">HTTP Backend</h3>
-                            <label><span data-i18n="fan.http backend">fan.http backend</span>
+                            <label><span data-i18n="HTTP request implementation">HTTP request implementation</span>
                                 <select id="cfg-fan-http-backend">
-                                    <option value="c" data-i18n="fan.http_c (libcurl)">fan.http_c (libcurl)</option>
-                                    <option value="lua" data-i18n="fan.http_lua (pure Lua)">fan.http_lua (pure Lua)</option>
+                                    <option value="c" data-i18n="Standard networking">Standard networking</option>
+                                    <option value="lua" data-i18n="Compatibility networking">Compatibility networking</option>
                                 </select>
                             </label>
-                            <p class="hint" data-i18n="Select the fan.http implementation exposed to site sandboxes. The default uses C/libcurl; Lua can bypass libcurl/c-ares for diagnostics.">Select the fan.http implementation exposed to site sandboxes. The default uses C/libcurl; Lua can bypass libcurl/c-ares for diagnostics.</p>
+                            <p class="hint" data-i18n="Choose how site HTTP requests are handled. Standard networking is recommended; compatibility networking is useful for troubleshooting environments where the standard option is unavailable.">Choose how site HTTP requests are handled. Standard networking is recommended; compatibility networking is useful for troubleshooting environments where the standard option is unavailable.</p>
                         </div>
                         <div class="config-section">
                             <h3 data-i18n="Global HTTP Proxy">Global HTTP Proxy</h3>
@@ -565,7 +564,7 @@
                             <label><span data-i18n="HTTP/HTTPS proxy URL">HTTP/HTTPS proxy URL</span>
                                 <input type="text" id="cfg-global-http-proxy" class="config-input-fullwidth" spellcheck="false" autocomplete="off" dir="ltr" placeholder="http://user:password@proxy.example:8080">
                             </label>
-                            <p class="hint" data-i18n="Routes site HTTP requests, AI/provider calls, curlimp, and Bash HTTP(S) requests through this proxy. Localhost addresses connect directly. The pure-Lua fan.http backend cannot proxy external requests. Uncheck Enable and save to disable without deleting the URL.">Routes site HTTP requests, AI/provider calls, curlimp, and Bash HTTP(S) requests through this proxy. Localhost addresses connect directly. The pure-Lua fan.http backend cannot proxy external requests. Uncheck Enable and save to disable without deleting the URL.</p>
+                            <p class="hint" data-i18n="Routes site HTTP requests, AI/provider calls, and Bash HTTP(S) requests through this proxy. Localhost addresses connect directly. Compatibility networking cannot proxy external requests. Uncheck Enable and save to disable without deleting the URL.">Routes site HTTP requests, AI/provider calls, and Bash HTTP(S) requests through this proxy. Localhost addresses connect directly. Compatibility networking cannot proxy external requests. Uncheck Enable and save to disable without deleting the URL.</p>
                             <p class="hint"><span data-i18n="Proxy status">Proxy status</span>: <strong id="cfg-global-http-proxy-status" data-i18n="Not configured">Not configured</strong></p>
                             <div class="global-http-proxy-actions">
                                 <button type="button" id="btn-test-global-http-proxy" data-i18n="Test proxy">Test proxy</button>
@@ -574,18 +573,18 @@
                             <p class="hint" id="cfg-global-http-proxy-test-result" role="status" aria-live="polite" hidden></p>
                         </div>
                         <div class="config-section">
-                            <h3>Bash Command Allowlist</h3>
-                            <p class="hint">When SANDBOX_UNRESTRICTED is off, root agents may still run these commands via the bash tool. Default working directory is the current site (slug) workspace; cwd is workspace-relative by default even when it starts with /, while absolute_cwd=true enables a host absolute cwd only in unrestricted mode. Restricted cwd rejects .. and allows workspace symlinks. One command name or absolute path per line (e.g. xcodegen, /usr/local/bin/swift). No shell metacharacters; only the primary executable is checked.</p>
+                            <h3 data-i18n="Bash Command Allowlist">Bash Command Allowlist</h3>
+                            <p class="hint" data-i18n="When restricted execution is enabled, root users can run the commands listed here through Bash. Enter one executable name or absolute path per line. Relative paths use the current site workspace; host absolute paths require unrestricted execution. Shell operators such as pipes and redirects are not supported.">When restricted execution is enabled, root users can run the commands listed here through Bash. Enter one executable name or absolute path per line. Relative paths use the current site workspace; host absolute paths require unrestricted execution. Shell operators such as pipes and redirects are not supported.</p>
                             <textarea id="cfg-bash-command-allowlist" rows="6" placeholder="xcodegen&#10;swift&#10;xcodebuild" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;box-sizing:border-box;padding:8px 10px;line-height:1.4"></textarea>
-                            <label style="margin-top:12px">Bash PATH
+                            <label style="margin-top:12px"><span data-i18n="Command search path">Command search path</span>
                                 <input type="text" id="cfg-bash-path" class="config-input-fullwidth" autocomplete="off" spellcheck="false" placeholder="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin">
                             </label>
-                            <p class="hint">PATH for the bash tool child process (colon-separated).</p>
+                            <p class="hint" data-i18n="Directories searched for Bash commands, separated by colons.">Directories searched for Bash commands, separated by colons.</p>
                             <button type="button" id="btn-save-sandbox" style="margin-top:6px">Save</button>
                         </div>
                         <div class="config-section" id="background-process-settings">
                             <h3 data-i18n="Background processes">Background processes</h3>
-                            <p class="hint" data-i18n="Background limits apply to new jobs. Lowering concurrency does not stop existing jobs. Zero retention disables finished results; jobs do not survive restart.">Background limits apply to new jobs. Lowering concurrency does not stop existing jobs. Zero retention disables finished results; jobs do not survive restart.</p>
+                            <p class="hint" data-i18n="These limits apply when new background jobs start. Changing concurrency does not stop jobs already running. Set result retention to 0 to remove completed results immediately; background jobs do not survive a service restart.">These limits apply when new background jobs start. Changing concurrency does not stop jobs already running. Set result retention to 0 to remove completed results immediately; background jobs do not survive a service restart.</p>
                             <label><span data-i18n="Global active limit">Global active limit</span><input type="number" data-background-key="max_active" min="1" max="1024" step="1" required></label>
                             <label><span data-i18n="Per-user active limit">Per-user active limit</span><input type="number" data-background-key="max_user_active" min="1" max="1024" step="1" required></label>
                             <label><span data-i18n="Per-user/slug active limit">Per-user/slug active limit</span><input type="number" data-background-key="max_slug_active" min="1" max="1024" step="1" required></label>
@@ -605,26 +604,26 @@
                     </div>
                     <div class="config-tab-content" data-tab="users">
                         <div class="config-section">
-                            <p class="hint">Global user pool. First registered user becomes admin. All site routes require login.</p>
+                            <p class="hint" data-i18n="Global user pool. The first registered user becomes an administrator. Site routes require login unless anonymous access is configured.">Global user pool. The first registered user becomes an administrator. Site routes require login unless anonymous access is configured.</p>
                             <div class="user-filter">
-                                <input type="text" id="user-filter-input" placeholder="Filter by username..." autocomplete="off" name="user-filter-search">
+                                <input type="text" id="user-filter-input" data-i18n-placeholder="Filter by username..." placeholder="Filter by username..." autocomplete="off" name="user-filter-search">
                             </div>
                             <div class="user-batch-bar">
-                                <button id="btn-select-all">Select All</button>
-                                <button id="btn-deselect-all">Deselect All</button>
+                                <button id="btn-select-all" data-i18n="Select All">Select All</button>
+                                <button id="btn-deselect-all" data-i18n="Deselect All">Deselect All</button>
                                 <span id="user-batch-actions" class="hidden">
                                     <span id="user-batch-count">0 selected</span>
-                                    <button id="btn-batch-enable">Enable</button>
-                                    <button id="btn-batch-disable">Disable</button>
-                                    <button id="btn-batch-delete" class="danger">Delete</button>
+                                    <button id="btn-batch-enable" data-i18n="Enable">Enable</button>
+                                    <button id="btn-batch-disable" data-i18n="Disable">Disable</button>
+                                    <button id="btn-batch-delete" class="danger" data-i18n="Delete">Delete</button>
                                 </span>
                             </div>
                             <div id="users-list"></div>
                             <div class="user-add-form">
-                                <input type="text" id="user-input-name" placeholder="Username" autocomplete="off" name="new-user-name">
-                                <input type="password" id="user-input-pass" placeholder="Password" autocomplete="new-password" name="new-user-pass">
-                                <select id="user-input-role"><option value="user">user</option><option value="admin">admin</option></select>
-                                <button type="button" id="btn-add-user">Add</button>
+                                <input type="text" id="user-input-name" data-i18n-placeholder="Username" placeholder="Username" autocomplete="off" name="new-user-name">
+                                <input type="password" id="user-input-pass" data-i18n-placeholder="Password" placeholder="Password" autocomplete="new-password" name="new-user-pass">
+                                <select id="user-input-role"><option value="user" data-i18n="user">user</option><option value="admin" data-i18n="admin">admin</option></select>
+                                <button type="button" id="btn-add-user" data-i18n="Add">Add</button>
                             </div>
                         </div>
                     </div>
@@ -634,7 +633,7 @@
                                 <h3>My Usage</h3>
                                 <button type="button" id="btn-clear-my-usage" class="btn-small btn-danger">Clear</button>
                             </div>
-                            <p class="hint">Lifetime totals per provider/model (Input / Output / Cache Create / Cache Read / Total).</p>
+                            <p class="hint" data-i18n="Lifetime totals by provider and model, including input, output, cache reads, cache writes, and total tokens.">Lifetime totals by provider and model, including input, output, cache reads, cache writes, and total tokens.</p>
                             <div id="my-usage-table"></div>
                         </div>
                         <div class="config-section" id="section-all-usage" style="display:none">
@@ -642,7 +641,7 @@
                                 <h3>All Users</h3>
                                 <button type="button" id="btn-clear-all-usage" class="btn-small btn-danger">Clear All</button>
                             </div>
-                            <p class="hint">All users, same columns as above (lifetime aggregates).</p>
+                            <p class="hint" data-i18n="All users, with the same usage columns and lifetime totals.">All users, with the same usage columns and lifetime totals.</p>
                             <div id="token-usage-table"></div>
                         </div>
                     </div>
@@ -654,7 +653,7 @@
                             </div>
                             <div class="model-pricing-fetch">
                                 <div class="model-pricing-fetch-row"><input type="url" id="model-prices-url" value="https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json" aria-label="Prices URL"><button type="button" id="btn-fetch-model-prices" class="btn-primary" data-i18n="Fetch Prices">Fetch Prices</button></div>
-                                <p class="model-pricing-fetch-hint hint" data-i18n="Fetch LiteLLM model prices and update configured entries.">Fetch LiteLLM model prices and update configured entries.</p>
+                                <p class="model-pricing-fetch-hint hint" data-i18n="Fetch model prices from this URL and update matching configured entries.">Fetch model prices from this URL and update matching configured entries.</p>
                             </div>
                             <div class="model-pricing-filter"><input type="search" id="model-pricing-filter" data-i18n-placeholder="Filter models" placeholder="Filter models" autocomplete="off" aria-label="Filter models"></div>
                             <div id="model-pricing-table" class="model-pricing-table-wrap"></div>
@@ -676,8 +675,8 @@
                     <div class="config-tab-content" data-tab="diagnostics">
                         <div class="config-section" id="diag-memory-live">
                             <h3 data-i18n="Live process memory">Live process memory</h3>
-                            <p class="hint memory-help" data-i18n="Independent counters, not a stacked breakdown. Lua and SQLite may be included in malloc totals. Reserved minus in-use is not exact fragmentation, and Footprint minus Lua is not native live memory.">Independent counters, not a stacked breakdown. Lua and SQLite may be included in malloc totals. Reserved minus in-use is not exact fragmentation, and Footprint minus Lua is not native live memory.</p>
-                            <p class="hint memory-help" data-i18n="Current values only, refreshed every 2 seconds while Diagnostics is visible. No history, forced GC or heap scan. Unsupported or untracked counters are unavailable. Hover for meaning, source and exact bytes.">Current values only, refreshed every 2 seconds while Diagnostics is visible. No history, forced GC or heap scan. Unsupported or untracked counters are unavailable. Hover for meaning, source and exact bytes.</p>
+                            <p class="hint memory-help" data-i18n="These are independent indicators, not parts of one total. Some runtime and database memory may be included in the process totals; values are estimates rather than an exact object count.">These are independent indicators, not parts of one total. Some runtime and database memory may be included in the process totals; values are estimates rather than an exact object count.</p>
+                            <p class="hint memory-help" data-i18n="Current values only, refreshed every 2 seconds while Diagnostics is visible. No history is retained. Unsupported or unavailable indicators are shown as unavailable. Hover for definitions and exact byte values.">Current values only, refreshed every 2 seconds while Diagnostics is visible. No history is retained. Unsupported or unavailable indicators are shown as unavailable. Hover for definitions and exact byte values.</p>
                             <div class="memory-controls"><button type="button" id="btn-memory-pause" data-i18n="Pause sampling">Pause sampling</button><span id="diag-memory-status" role="status" aria-live="polite"></span></div>
                             <div id="diag-memory-values" class="memory-values"></div>
                             <svg id="diag-memory-chart" viewBox="0 0 900 200" role="img" aria-label="Current memory comparison" data-i18n-aria-label="Current memory comparison"></svg>
@@ -764,24 +763,24 @@
                             </div>
                             <div id="maint-actions" class="hidden">
                                 <div class="config-section">
-                                    <h3>Backup</h3>
-                                    <p class="hint">Full backup includes all workspaces and system database.</p>
-                                    <button id="btn-maint-backup">Download Backup</button>
+                                    <h3 data-i18n="Backup">Backup</h3>
+                                    <p class="hint" data-i18n="Full backup includes all workspaces and system database.">Full backup includes all workspaces and system database.</p>
+                                    <button id="btn-maint-backup" data-i18n="Download Backup">Download Backup</button>
                                 </div>
                                 <div class="config-section">
-                                    <h3>Restore</h3>
-                                    <p class="hint">Upload a previous backup to completely reset the system. This will overwrite all data.</p>
+                                    <h3 data-i18n="Restore">Restore</h3>
+                                    <p class="hint" data-i18n="Upload a previous backup to completely reset the system. This will overwrite all data.">Upload a previous backup to completely reset the system. This will overwrite all data.</p>
                                     <div class="maint-restore-row">
                                         <input type="file" id="maint-restore-file" accept=".tar.gz,.tgz">
-                                        <button id="btn-maint-restore" class="danger">Restore</button>
+                                        <button id="btn-maint-restore" class="danger" data-i18n="Restore">Restore</button>
                                     </div>
                                 </div>
                                 <div class="config-section">
-                                    <h3>Database</h3>
-                                    <p class="hint">Switch system metadata between MariaDB and SQLite3. Data is migrated automatically if the target database is empty.</p>
+                                    <h3 data-i18n="Database">Database</h3>
+                                    <p class="hint" data-i18n="Switch system metadata between MariaDB and SQLite3. Data is migrated automatically if the target database is empty.">Switch system metadata between MariaDB and SQLite3. Data is migrated automatically if the target database is empty.</p>
                                     <div id="maint-db-switch" class="maint-db-info">
-                                        <span>Current: <strong id="maint-db-type">-</strong></span>
-                                        <button id="btn-maint-db-switch">Switch to <span id="maint-db-target">-</span></button>
+                                        <span data-i18n="Current:">Current: <strong id="maint-db-type">-</strong></span>
+                                        <button id="btn-maint-db-switch"><span data-i18n="Switch to">Switch to</span> <span id="maint-db-target">-</span></button>
                                     </div>
                                 </div>
                             </div>
@@ -999,8 +998,8 @@
             <div id="cron-agent-fields">
                 <label>Prompt<textarea id="cron-input-prompt" rows="6" placeholder="Task for the AI agent..."></textarea></label>
                 <label>Provider<select id="cron-input-provider"></select></label>
-                <label>Max Iterations<input type="number" id="cron-input-max-iter" placeholder="50" min="1" max="500"></label>
-                <p class="hint">Maximum tool call rounds per execution (default: 50)</p>
+                <label><span data-i18n="Tool Call Rounds per Execution">Tool Call Rounds per Execution</span><input type="number" id="cron-input-max-iter" placeholder="50" min="1" max="500"></label>
+                <p class="hint" data-i18n="Maximum tool call rounds per execution (default: 50)">Maximum tool call rounds per execution (default: 50)</p>
             </div>
             <div id="cron-http-fields" class="hidden">
                 <label>Method
@@ -1026,7 +1025,7 @@
     </dialog>
 
     <dialog id="dialog-provider">
-        <form method="dialog" id="provider-form" class="provider-form-layout">
+        <form method="dialog" id="provider-form" class="provider-form-layout" autocomplete="off">
             <h3 id="provider-dialog-title">Edit Provider</h3>
 
             <div class="provider-form-body">
@@ -1048,8 +1047,8 @@
 
             <fieldset class="provider-section" id="prov-auth-standard">
                 <legend>Authentication</legend>
-                <label><span data-i18n="API Key">API Key</span><div class="sensitive-input-wrap"><input type="password" id="prov-api-key" autocomplete="off" spellcheck="false"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-api-key" aria-label="Show API key" aria-pressed="false" title="Show API key">&#128065;</button></div></label>
-                <label id="prov-gemini-auth-label" class="hidden"><span data-i18n="Gemini Header Name">Gemini Header Name</span><input type="text" id="prov-gemini-header-name" autocomplete="off" spellcheck="false" placeholder="Authorization"><span data-i18n="Gemini Header Value">Gemini Header Value</span><div class="sensitive-input-wrap"><input type="password" id="prov-gemini-header-value" autocomplete="off" spellcheck="false" placeholder="Bearer …"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-gemini-header-value" aria-label="Show Gemini header value" aria-pressed="false" title="Show Gemini header value">&#128065;</button></div></label>
+                <label><span data-i18n="API Key">API Key</span><div class="sensitive-input-wrap"><input type="password" id="prov-api-key" autocomplete="new-password" spellcheck="false"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-api-key" aria-label="Show API key" aria-pressed="false" title="Show API key">&#128065;</button></div></label>
+                <label id="prov-gemini-auth-label" class="hidden"><span data-i18n="Gemini Header Name">Gemini Header Name</span><input type="text" id="prov-gemini-header-name" autocomplete="off" spellcheck="false" placeholder="Authorization"><span data-i18n="Gemini Header Value">Gemini Header Value</span><div class="sensitive-input-wrap"><input type="password" id="prov-gemini-header-value" autocomplete="new-password" spellcheck="false" placeholder="Bearer …"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-gemini-header-value" aria-label="Show Gemini header value" aria-pressed="false" title="Show Gemini header value">&#128065;</button></div></label>
             </fieldset>
 
             <fieldset class="provider-section hidden" id="prov-auth-sap">
@@ -1060,7 +1059,7 @@
                 </select></label>
                 <label><span data-i18n="Auth URL">Auth URL</span><input type="url" id="prov-auth-url" placeholder="https://...authentication...hana.ondemand.com"></label>
                 <label><span data-i18n="Client ID">Client ID</span><input type="text" id="prov-client-id" autocomplete="off"></label>
-                <label><span data-i18n="Client Secret">Client Secret</span><div class="sensitive-input-wrap"><input type="password" id="prov-client-secret" autocomplete="off" spellcheck="false"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-client-secret" aria-label="Show client secret" aria-pressed="false" title="Show client secret">&#128065;</button></div></label>
+                <label><span data-i18n="Client Secret">Client Secret</span><div class="sensitive-input-wrap"><input type="password" id="prov-client-secret" autocomplete="new-password" spellcheck="false"><button type="button" class="sensitive-toggle-btn" data-sensitive-target="prov-client-secret" aria-label="Show client secret" aria-pressed="false" title="Show client secret">&#128065;</button></div></label>
                 <label><span data-i18n="Resource Group">Resource Group</span><input type="text" id="prov-resource-group" placeholder="default"></label>
                 <label id="prov-orchestration-url-label" class="hidden"><span data-i18n="Detected Orchestration URL">Detected Orchestration URL</span><input type="url" id="prov-orchestration-url" readonly placeholder="Fetch to detect a RUNNING orchestration deployment"></label>
                 <label id="prov-orchestration-config-label"><span data-i18n="Orchestration Modules JSON (Optional)">Orchestration Modules JSON (Optional)</span><textarea id="prov-orchestration-config" rows="7" placeholder="Optional. Leave empty to use the default workflow behavior."></textarea></label>
@@ -1162,13 +1161,13 @@
 
                 <label>Base URL<input type="url" id="prov-base-url"></label>
                 <div class="provider-row">
-                    <label><span data-i18n="Context Length">Context Length</span><input type="number" id="prov-context" min="1"></label>
-                    <label><span data-i18n="Input Context Length">Input Context Length</span><input type="number" id="prov-input-context" min="1"></label>
-                    <label><span data-i18n="Max Output Tokens">Max Output Tokens</span><input type="number" id="prov-max-tokens" min="1"></label>
+                    <label><span data-i18n="Total Context Limit">Total Context Limit</span><input type="number" id="prov-context" min="1"></label>
+                    <label><span data-i18n="Input Context Limit">Input Context Limit</span><input type="number" id="prov-input-context" min="1"></label>
+                    <label><span data-i18n="Output Token Limit">Output Token Limit</span><input type="number" id="prov-max-tokens" min="1"></label>
                 </div>
                 <div class="provider-row provider-max-messages-row">
-                    <label class="provider-max-messages-field"><span class="provider-field-title" title="Compact history before it reaches this many messages (leave empty for no limit)" data-i18n-title="Compact history before it reaches this many messages (leave empty for no limit)">Max Messages</span><input type="number" id="prov-max-items" min="1" placeholder="e.g. 512"></label>
-                    <label><span class="provider-field-title" title="Prompt cache expiry time used by server-side Agent compaction" data-i18n="Prompt Cache TTL (seconds)" data-i18n-title="Prompt cache expiry time used by server-side Agent compaction">Prompt Cache TTL (seconds)</span><input type="number" id="prov-prompt-cache-ttl" min="0" placeholder="300"></label>
+                    <label class="provider-max-messages-field"><span class="provider-field-title" title="Compact history before it reaches this many messages (leave empty for no limit)" data-i18n-title="Compact history before it reaches this many messages (leave empty for no limit)" data-i18n="History Message Limit">History Message Limit</span><input type="number" id="prov-max-items" min="1" placeholder="e.g. 512"></label>
+                    <label><span class="provider-field-title" title="Prompt cache expiry time used by server-side Agent compaction" data-i18n-title="Prompt cache expiry time used by server-side Agent compaction" data-i18n="Prompt Cache Duration (seconds)">Prompt Cache Duration (seconds)</span><input type="number" id="prov-prompt-cache-ttl" min="0" placeholder="300"></label>
                 </div>
                 <div class="provider-row">
                     <label><span class="provider-field-title" title="Which API field to use for output token limit" data-i18n-title="Which API field to use for output token limit">API Parameter Name</span><select id="prov-max-tokens-key">
@@ -1246,13 +1245,13 @@
                     <option value="ssh">SSH (builtin service)</option>
                     <option value="chrome-devtools">Chrome DevTools (builtin)</option>
                 </select></label>
-                <p class="hint" id="mcp-ssh-hint" style="display:none;margin-top:8px">SSH is a service only: enable it here, then the agent opens a session with <code>host</code> plus <code>identity_file</code> (sandbox key path) and/or <code>password</code>. It gets back a numeric <code>session_id</code> and reuses it on later calls (host/auth can be omitted); <code>ssh_list</code> shows active sessions. Sessions are isolated per site. Secrets are never stored in MCP config.</p>
-                <p class="hint" id="mcp-cdt-hint" style="display:none;margin-top:8px">Chrome DevTools speaks CDP directly to a Chrome remote-debugging port (no <code>npx</code> subprocess). Unlike the puppeteer-based upstream MCP, this can read <strong>HttpOnly cookies</strong>. Set <code>default_endpoint</code> below (or leave empty for <code>http://127.0.0.1:9222</code>). Use the <code>launch_chrome</code> tool to spawn Chrome on demand; only loopback endpoints are supported. macOS / Linux only in v1.</p>
+                <p class="hint" id="mcp-ssh-hint" style="display:none;margin-top:8px" data-i18n="SSH connections open only when a tool uses them. Provide a host and either a key path or password. Connections are reused for later calls and isolated to this site. Secrets are not stored in the connection definition.">SSH connections open only when a tool uses them. Provide a host and either a key path or password. Connections are reused for later calls and isolated to this site. Secrets are not stored in the connection definition.</p>
+                <p class="hint" id="mcp-cdt-hint" style="display:none;margin-top:8px" data-i18n="Chrome DevTools connects directly to a local Chrome debugging port and can read HttpOnly cookies. Set a local endpoint below, or leave it empty to use the default. Only loopback endpoints can be launched; this feature is available on macOS and Linux.">Chrome DevTools connects directly to a local Chrome debugging port and can read HttpOnly cookies. Set a local endpoint below, or leave it empty to use the default. Only loopback endpoints can be launched; this feature is available on macOS and Linux.</p>
             </fieldset>
             <fieldset class="provider-section hidden" id="mcp-ssh-section">
                 <legend>SSH</legend>
-                <label><span>Maximum simultaneous SSH sessions per slug</span><input type="number" id="mcp-ssh-max-sessions" min="1" step="1" value="3"></label>
-                <p class="hint">Shared by all SSH connections opened by one slug. Default: 3; enter a positive integer.</p>
+                <label><span data-i18n="Maximum simultaneous SSH sessions per site">Maximum simultaneous SSH sessions per site</span><input type="number" id="mcp-ssh-max-sessions" min="1" step="1" value="3"></label>
+                <p class="hint" data-i18n="Shared by all SSH connections opened by one site. Default: 3; enter a positive integer.">Shared by all SSH connections opened by one site. Default: 3; enter a positive integer.</p>
             </fieldset>
 
             <fieldset class="provider-section" id="mcp-stdio-section">
@@ -1273,7 +1272,7 @@
                 <legend>Streamable Site</legend>
                 <label>Site<select id="mcp-site-slug"></select></label>
                 <label>Endpoint path<input type="text" id="mcp-site-path" placeholder="mcp" value="mcp"></label>
-                <p class="hint">Calls the selected site as the current user, without storing an API token. The site should expose a Streamable HTTP MCP handler at this path.</p>
+                <p class="hint" data-i18n="Calls the selected site as the current user without storing an API token. The site must expose a Streamable HTTP MCP handler at this path.">Calls the selected site as the current user without storing an API token. The site must expose a Streamable HTTP MCP handler at this path.</p>
             </fieldset>
 
             <fieldset class="provider-section hidden" id="mcp-root-section">
@@ -1285,7 +1284,7 @@
             <fieldset class="provider-section hidden" id="mcp-cdt-section">
                 <legend>Chrome DevTools</legend>
                 <label>Default endpoint<input type="text" id="mcp-cdt-endpoint" placeholder="http://127.0.0.1:9222 (default if empty)"></label>
-                <p class="hint">Only loopback hosts (<code>127.0.0.1</code> / <code>localhost</code>) can be spawned by <code>launch_chrome</code>. Any tool call may still override the endpoint via its <code>endpoint</code> argument.</p>
+                <p class="hint" data-i18n="Only loopback hosts (127.0.0.1 / localhost) can be used to launch Chrome. Tool calls may still override the endpoint.">Only loopback hosts (<code>127.0.0.1</code> / <code>localhost</code>) can be used to launch Chrome. Tool calls may still override the endpoint.</p>
             </fieldset>
 
             <div id="mcp-validation" class="provider-validation hidden"></div>
@@ -1305,17 +1304,17 @@
             <h3 id="service-connection-dialog-title">Add Service Connection</h3>
             <div class="provider-form-body">
                 <fieldset class="provider-section">
-                    <legend>Connection</legend>
-                    <label>Type<select id="sc-type"><option value="ssh">SSH</option><option value="http" disabled>HTTP (coming soon)</option><option value="database" disabled>Database (coming soon)</option></select></label>
-                    <label>Name<input id="sc-name" required maxlength="128"></label>
-                    <div class="sc-inline-fields"><label>Host<input id="sc-host" required maxlength="255"></label><label>Port<input id="sc-port" type="number" min="1" max="65535" value="22"></label></div>
-                    <label>Username<input id="sc-username" maxlength="128"></label>
+                    <legend data-i18n="Connection">Connection</legend>
+                    <label><span data-i18n="Type">Type</span><select id="sc-type"><option value="ssh">SSH</option><option value="http" disabled>HTTP (coming soon)</option><option value="database" disabled>Database (coming soon)</option></select></label>
+                    <label><span data-i18n="Name">Name</span><input id="sc-name" required maxlength="128"></label>
+                    <div class="sc-inline-fields"><label><span data-i18n="Host">Host</span><input id="sc-host" required maxlength="255"></label><label><span data-i18n="Port">Port</span><input id="sc-port" type="number" min="1" max="65535" value="22"></label></div>
+                    <label><span data-i18n="Username">Username</span><input id="sc-username" maxlength="128"></label>
                 </fieldset>
                 <fieldset class="provider-section" id="sc-ssh-section">
-                    <legend>SSH Authentication</legend>
-                    <label>Authentication method<select id="sc-auth-type"><option value="password">Password</option><option value="key">SSH key</option><option value="password_key">SSH key + password</option></select></label>
+                    <legend data-i18n="SSH Authentication">SSH Authentication</legend>
+                    <label><span data-i18n="Authentication method">Authentication method</span><select id="sc-auth-type"><option value="password" data-i18n="Password">Password</option><option value="key" data-i18n="SSH key">SSH key</option><option value="password_key" data-i18n="SSH key + password">SSH key + password</option></select></label>
                     <div id="sc-password-fields">
-                        <label>Password<input id="sc-password" type="password" autocomplete="new-password" placeholder="******"><span class="hint">Editing: ****** means keep the existing password; delete it to clear, or enter a new password.</span></label>
+                        <label><span data-i18n="Password">Password</span><input id="sc-password" type="password" autocomplete="new-password" placeholder="******"><span class="hint" data-i18n="Editing: ****** means keep the existing password; delete it to clear, or enter a new password.">Editing: ****** means keep the existing password; delete it to clear, or enter a new password.</span></label>
                     </div>
                     <label><span data-i18n="SSH legacy host key algorithms">SSH legacy host key algorithms</span><select id="sc-legacy-algorithms"><option value="default" data-i18n="Modern defaults">Modern defaults</option><option value="rsa" data-i18n="Allow ssh-rsa">Allow ssh-rsa</option><option value="rsa_dss" data-i18n="Allow ssh-rsa and ssh-dss">Allow ssh-rsa and ssh-dss</option></select><span class="hint" data-i18n="Only enable for legacy SSH servers that do not offer modern host key algorithms.">Only enable for legacy SSH servers that do not offer modern host key algorithms.</span></label>
                     <div id="sc-key-fields">
@@ -1384,24 +1383,24 @@
 
     <dialog id="dialog-rename-site">
         <form method="dialog">
-            <h3>Rename Site</h3>
-            <label>Name<input type="text" id="input-rename-name" required></label>
-            <label>Slug<input type="text" id="input-rename-slug" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*" required></label>
-            <p class="hint">Changing the slug renames the workspace folder, URL path, and clears any active chat session for this site.</p>
+            <h3 data-i18n="Rename Site">Rename Site</h3>
+            <label><span data-i18n="Name">Name</span><input type="text" id="input-rename-name" required></label>
+            <label><span data-i18n="Site identifier">Site identifier</span><input type="text" id="input-rename-slug" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*" required></label>
+            <p class="hint" data-i18n="Changing the site identifier renames the workspace folder and URL path, and clears the active chat session for this site.">Changing the site identifier renames the workspace folder and URL path, and clears the active chat session for this site.</p>
             <div class="dialog-actions">
-                <button type="button" id="btn-cancel-rename">Cancel</button>
-                <button type="submit" id="btn-confirm-rename">Save</button>
+                <button type="button" id="btn-cancel-rename" data-i18n="Cancel">Cancel</button>
+                <button type="submit" id="btn-confirm-rename" data-i18n="Save">Save</button>
             </div>
         </form>
     </dialog>
 
     <dialog id="dialog-conflict">
-        <h3>Workspace Exists</h3>
-        <p>A workspace directory already exists for this slug. What would you like to do?</p>
+        <h3 data-i18n="Workspace Exists">Workspace Exists</h3>
+        <p data-i18n="A workspace directory already exists for this site identifier. Choose whether to reuse its files or clear it before continuing.">A workspace directory already exists for this site identifier. Choose whether to reuse its files or clear it before continuing.</p>
         <div class="dialog-actions">
-            <button type="button" id="btn-conflict-cancel">Cancel</button>
-            <button type="button" id="btn-conflict-reuse">Reuse Files</button>
-            <button type="button" id="btn-conflict-reset">Reset (Clean)</button>
+            <button type="button" id="btn-conflict-cancel" data-i18n="Cancel">Cancel</button>
+            <button type="button" id="btn-conflict-reuse" data-i18n="Reuse Files">Reuse Files</button>
+            <button type="button" id="btn-conflict-reset" data-i18n="Reset (Clean)">Reset (Clean)</button>
         </div>
     </dialog>
 
@@ -1434,8 +1433,8 @@
     </dialog>
 
     <dialog id="dialog-closed-threads">
-        <h3>Closed Threads</h3>
-        <p class="hint">Reopen a fork tab, or permanently delete it (history is archived first).</p>
+        <h3 data-i18n="Closed Threads">Closed Threads</h3>
+        <p class="hint" data-i18n="Reopen a closed fork tab, or permanently delete it. Its history is archived before deletion.">Reopen a closed fork tab, or permanently delete it. Its history is archived before deletion.</p>
         <div id="closed-threads-list" class="closed-threads-list"></div>
         <div class="dialog-actions">
             <button type="button" id="btn-closed-threads-close">Close</button>
@@ -1451,99 +1450,99 @@
     </dialog>
 
     <dialog id="dialog-provider-export">
-        <h3>Export Providers</h3>
+        <h3 data-i18n="Export Providers">Export Providers</h3>
         <div class="provider-select-header">
-            <label><input type="checkbox" id="export-select-all" checked> Select All</label>
+            <label><input type="checkbox" id="export-select-all" checked> <span data-i18n="Select All">Select All</span></label>
         </div>
         <div id="export-provider-list" class="provider-check-list"></div>
         <div class="dialog-actions">
-            <button type="button" id="btn-export-cancel">Cancel</button>
-            <button type="button" id="btn-export-confirm">Export</button>
+            <button type="button" id="btn-export-cancel" data-i18n="Cancel">Cancel</button>
+            <button type="button" id="btn-export-confirm" data-i18n="Export">Export</button>
         </div>
     </dialog>
 
     <dialog id="dialog-provider-import">
-        <h3>Import Providers</h3>
+        <h3 data-i18n="Import Providers">Import Providers</h3>
         <div class="provider-select-header">
-            <label><input type="checkbox" id="import-select-all" checked> Select All</label>
+            <label><input type="checkbox" id="import-select-all" checked> <span data-i18n="Select All">Select All</span></label>
         </div>
         <div id="import-provider-list" class="provider-check-list"></div>
         <div class="dialog-actions">
-            <button type="button" id="btn-import-cancel">Cancel</button>
-            <button type="button" id="btn-import-confirm">Import Selected</button>
+            <button type="button" id="btn-import-cancel" data-i18n="Cancel">Cancel</button>
+            <button type="button" id="btn-import-confirm" data-i18n="Import Selected">Import Selected</button>
         </div>
     </dialog>
 
     <dialog id="dialog-token-create" style="min-width:420px">
-        <h3>Create API Token</h3>
+        <h3 data-i18n="Create API Token">创建 API 令牌</h3>
         <div class="token-create-body">
-            <label>Name<input type="text" id="token-create-name" placeholder="e.g. CI/CD, script"></label>
-            <label>Token <span class="hint">(optional — leave blank to auto-generate)</span><input type="text" id="token-create-token" placeholder="leave blank to auto-generate" autocomplete="off" spellcheck="false"></label>
+            <label data-i18n="Name">名称<input type="text" id="token-create-name" placeholder="例如 CI/CD、脚本" data-i18n-placeholder="e.g. CI/CD, script"></label>
+            <label><span data-i18n="Token">令牌</span> <span class="hint" data-i18n="(optional — leave blank to auto-generate)">（可选 — 留空自动生成）</span><input type="text" id="token-create-token" placeholder="留空自动生成" data-i18n-placeholder="leave blank to auto-generate" autocomplete="off" spellcheck="false"></label>
             <div class="api-token-perms">
-                <label class="api-token-perm-check"><input type="checkbox" id="token-create-all-sites"> All sites</label>
+                <label class="api-token-perm-check"><input type="checkbox" id="token-create-all-sites"> <span data-i18n="All sites">所有站点</span></label>
                 <div id="token-create-sites-list" class="api-token-sites-list"></div>
             </div>
             <div class="api-token-perms">
-                <label class="api-token-perm-check api-token-api-warn"><input type="checkbox" id="token-create-allow-api"> <span data-i18n="Allow All Management API">Allow All Management API</span></label>
-                <p class="hint" data-i18n="Grants all Management API permissions. Site selections below still limit which sites the token may access.">Grants all Management API permissions. Site selections below still limit which sites the token may access.</p>
+                <label class="api-token-perm-check api-token-api-warn"><input type="checkbox" id="token-create-allow-api"> <span data-i18n="Allow All Management API">允许全部管理 API</span></label>
+                <p class="hint" data-i18n="Grants all Management API permissions. Site selections below still limit which sites the token may access.">授予全部管理 API 权限。下方的站点选择仍会限制令牌可访问的站点。</p>
                 <div id="token-create-api-scopes" class="api-token-scope-grid">
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="sites:read"> Sites: Read</label><label><input type="checkbox" data-token-scope="sites:write"> Sites: Write</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="files:read"> Files: Read</label><label><input type="checkbox" data-token-scope="files:write"> Files: Write</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="chat:read"> Chat: Read</label><label><input type="checkbox" data-token-scope="chat:write"> Chat: Write</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tools:execute"> Tools: Execute</label><label><input type="checkbox" data-token-scope="cron:read"> Cron: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="cron:write"> Cron: Write</label><label><input type="checkbox" data-token-scope="cron:execute"> Cron: Execute</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="process:read"> <span data-i18n="Processes: Read">Processes: Read</span></label><label><input type="checkbox" data-token-scope="process:kill"> <span data-i18n="Processes: Stop">Processes: Stop</span></label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="logs:read"> Logs: Read</label><label><input type="checkbox" data-token-scope="llm_traces:read"> LLM Trace: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="llm_traces:delete"> LLM Trace: Delete</label><label><input type="checkbox" data-token-scope="usage:read"> Usage: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="usage:delete"> Usage: Delete</label><label><input type="checkbox" data-token-scope="providers:read"> Providers: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="providers:write"> Providers: Write</label><label><input type="checkbox" data-token-scope="pricing:read"> Pricing: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="pricing:write"> Pricing: Write</label><label><input type="checkbox" data-token-scope="tokens:read"> Tokens: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tokens:write"> Tokens: Write</label><label><input type="checkbox" data-token-scope="users:read"> Users: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="users:write"> Users: Write</label><label><input type="checkbox" data-token-scope="memory:read"> Memory: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="memory:write"> Memory: Write</label><label><input type="checkbox" data-token-scope="widgets:read"> Widgets: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="widgets:write"> Widgets: Write</label><span></span></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="sites:read"> <span data-i18n="Sites: Read">站点：读取</span></label><label><input type="checkbox" data-token-scope="sites:write"> <span data-i18n="Sites: Write">站点：修改</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="files:read"> <span data-i18n="Files: Read">文件：读取</span></label><label><input type="checkbox" data-token-scope="files:write"> <span data-i18n="Files: Write">文件：修改</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="chat:read"> <span data-i18n="Chat: Read">对话：读取</span></label><label><input type="checkbox" data-token-scope="chat:write"> <span data-i18n="Chat: Write">对话：发送</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tools:execute"> <span data-i18n="Tools: Execute">工具：执行</span></label><label><input type="checkbox" data-token-scope="cron:read"> <span data-i18n="Cron: Read">定时任务：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="cron:write"> <span data-i18n="Cron: Write">定时任务：修改</span></label><label><input type="checkbox" data-token-scope="cron:execute"> <span data-i18n="Cron: Execute">定时任务：执行</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="process:read"> <span data-i18n="Processes: Read">进程：读取</span></label><label><input type="checkbox" data-token-scope="process:kill"> <span data-i18n="Processes: Stop">进程：停止</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="logs:read"> <span data-i18n="Logs: Read">日志：读取</span></label><label><input type="checkbox" data-token-scope="llm_traces:read"> <span data-i18n="LLM Trace: Read">模型调用记录：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="llm_traces:delete"> <span data-i18n="LLM Trace: Delete">模型调用记录：删除</span></label><label><input type="checkbox" data-token-scope="usage:read"> <span data-i18n="Usage: Read">用量：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="usage:delete"> <span data-i18n="Usage: Delete">用量：删除</span></label><label><input type="checkbox" data-token-scope="providers:read"> <span data-i18n="Providers: Read">提供商：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="providers:write"> <span data-i18n="Providers: Write">提供商：修改</span></label><label><input type="checkbox" data-token-scope="pricing:read"> <span data-i18n="Pricing: Read">价格：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="pricing:write"> <span data-i18n="Pricing: Write">价格：修改</span></label><label><input type="checkbox" data-token-scope="tokens:read"> <span data-i18n="Tokens: Read">令牌：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tokens:write"> <span data-i18n="Tokens: Write">令牌：修改</span></label><label><input type="checkbox" data-token-scope="users:read"> <span data-i18n="Users: Read">用户：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="users:write"> <span data-i18n="Users: Write">用户：修改</span></label><label><input type="checkbox" data-token-scope="memory:read"> <span data-i18n="Memory: Read">记忆：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="memory:write"> <span data-i18n="Memory: Write">记忆：修改</span></label><label><input type="checkbox" data-token-scope="widgets:read"> <span data-i18n="Widgets: Read">组件：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="widgets:write"> <span data-i18n="Widgets: Write">组件：修改</span></label><span></span></div>
                 </div>
             </div>
         </div>
         <div class="dialog-actions">
-            <button type="button" id="btn-token-create-cancel">Cancel</button>
-            <button type="button" id="btn-token-create-save">Create</button>
+            <button type="button" id="btn-token-create-cancel" data-i18n="Cancel">取消</button>
+            <button type="button" id="btn-token-create-save" data-i18n="Create">创建</button>
         </div>
     </dialog>
 
     <dialog id="dialog-token-edit" style="min-width:420px">
-        <h3 id="token-edit-title">Edit Token Permissions</h3>
+        <h3 id="token-edit-title" data-i18n="Edit Token Permissions">编辑 Token 权限</h3>
         <div class="token-edit-body">
             <div class="api-token-perms">
-                <label class="api-token-perm-check"><input type="checkbox" id="token-edit-all-sites"> All sites</label>
+                <label class="api-token-perm-check"><input type="checkbox" id="token-edit-all-sites"> <span data-i18n="All sites">所有站点</span></label>
                 <div id="token-edit-sites-list" class="api-token-sites-list"></div>
-                <p class="hint" data-i18n="These site selections control Site Web Service access only. They do not affect Management API access.">These site selections control Site Web Service access only. They do not affect Management API access.</p>
+                <p class="hint" data-i18n="These site selections control Site Web Service access only. They do not affect Management API access.">这些站点选择仅控制站点 Web 服务访问，不影响管理 API 访问。</p>
             </div>
             <div class="api-token-perms">
-                <label class="api-token-perm-check api-token-api-warn"><input type="checkbox" id="token-edit-allow-api"> <span data-i18n="Allow All Management API">Allow All Management API</span></label>
-                <p class="hint" data-i18n="Grants all Management API permissions. Site selections below still limit which sites the token may access.">Grants all Management API permissions. Site selections below still limit which sites the token may access.</p>
+                <label class="api-token-perm-check api-token-api-warn"><input type="checkbox" id="token-edit-allow-api"> <span data-i18n="Allow All Management API">允许全部管理 API</span></label>
+                <p class="hint" data-i18n="Grants all Management API permissions. Site selections below still limit which sites the token may access.">授予全部管理 API 权限。下方的站点选择仍会限制令牌可访问的站点。</p>
                 <div id="token-edit-api-scopes" class="api-token-scope-grid">
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="sites:read"> Sites: Read</label><label><input type="checkbox" data-token-scope="sites:write"> Sites: Write</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="files:read"> Files: Read</label><label><input type="checkbox" data-token-scope="files:write"> Files: Write</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="chat:read"> Chat: Read</label><label><input type="checkbox" data-token-scope="chat:write"> Chat: Write</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tools:execute"> Tools: Execute</label><label><input type="checkbox" data-token-scope="cron:read"> Cron: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="cron:write"> Cron: Write</label><label><input type="checkbox" data-token-scope="cron:execute"> Cron: Execute</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="process:read"> <span data-i18n="Processes: Read">Processes: Read</span></label><label><input type="checkbox" data-token-scope="process:kill"> <span data-i18n="Processes: Stop">Processes: Stop</span></label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="logs:read"> Logs: Read</label><label><input type="checkbox" data-token-scope="llm_traces:read"> LLM Trace: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="llm_traces:delete"> LLM Trace: Delete</label><label><input type="checkbox" data-token-scope="usage:read"> Usage: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="usage:delete"> Usage: Delete</label><label><input type="checkbox" data-token-scope="providers:read"> Providers: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="providers:write"> Providers: Write</label><label><input type="checkbox" data-token-scope="pricing:read"> Pricing: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="pricing:write"> Pricing: Write</label><label><input type="checkbox" data-token-scope="tokens:read"> Tokens: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tokens:write"> Tokens: Write</label><label><input type="checkbox" data-token-scope="users:read"> Users: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="users:write"> Users: Write</label><label><input type="checkbox" data-token-scope="memory:read"> Memory: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="memory:write"> Memory: Write</label><label><input type="checkbox" data-token-scope="widgets:read"> Widgets: Read</label></div>
-                    <div class="scope-row"><label><input type="checkbox" data-token-scope="widgets:write"> Widgets: Write</label><span></span></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="sites:read"> <span data-i18n="Sites: Read">站点：读取</span></label><label><input type="checkbox" data-token-scope="sites:write"> <span data-i18n="Sites: Write">站点：修改</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="files:read"> <span data-i18n="Files: Read">文件：读取</span></label><label><input type="checkbox" data-token-scope="files:write"> <span data-i18n="Files: Write">文件：修改</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="chat:read"> <span data-i18n="Chat: Read">对话：读取</span></label><label><input type="checkbox" data-token-scope="chat:write"> <span data-i18n="Chat: Write">对话：发送</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tools:execute"> <span data-i18n="Tools: Execute">工具：执行</span></label><label><input type="checkbox" data-token-scope="cron:read"> <span data-i18n="Cron: Read">定时任务：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="cron:write"> <span data-i18n="Cron: Write">定时任务：修改</span></label><label><input type="checkbox" data-token-scope="cron:execute"> <span data-i18n="Cron: Execute">定时任务：执行</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="process:read"> <span data-i18n="Processes: Read">进程：读取</span></label><label><input type="checkbox" data-token-scope="process:kill"> <span data-i18n="Processes: Stop">进程：停止</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="logs:read"> <span data-i18n="Logs: Read">日志：读取</span></label><label><input type="checkbox" data-token-scope="llm_traces:read"> <span data-i18n="LLM Trace: Read">模型调用记录：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="llm_traces:delete"> <span data-i18n="LLM Trace: Delete">模型调用记录：删除</span></label><label><input type="checkbox" data-token-scope="usage:read"> <span data-i18n="Usage: Read">用量：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="usage:delete"> <span data-i18n="Usage: Delete">用量：删除</span></label><label><input type="checkbox" data-token-scope="providers:read"> <span data-i18n="Providers: Read">提供商：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="providers:write"> <span data-i18n="Providers: Write">提供商：修改</span></label><label><input type="checkbox" data-token-scope="pricing:read"> <span data-i18n="Pricing: Read">价格：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="pricing:write"> <span data-i18n="Pricing: Write">价格：修改</span></label><label><input type="checkbox" data-token-scope="tokens:read"> <span data-i18n="Tokens: Read">令牌：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="tokens:write"> <span data-i18n="Tokens: Write">令牌：修改</span></label><label><input type="checkbox" data-token-scope="users:read"> <span data-i18n="Users: Read">用户：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="users:write"> <span data-i18n="Users: Write">用户：修改</span></label><label><input type="checkbox" data-token-scope="memory:read"> <span data-i18n="Memory: Read">记忆：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="memory:write"> <span data-i18n="Memory: Write">记忆：修改</span></label><label><input type="checkbox" data-token-scope="widgets:read"> <span data-i18n="Widgets: Read">组件：读取</span></label></div>
+                    <div class="scope-row"><label><input type="checkbox" data-token-scope="widgets:write"> <span data-i18n="Widgets: Write">组件：修改</span></label><span></span></div>
                 </div>
             </div>
         </div>
         <div class="dialog-actions">
-            <button type="button" id="btn-token-edit-cancel">Cancel</button>
-            <button type="button" id="btn-token-edit-save">Save</button>
+            <button type="button" id="btn-token-edit-cancel" data-i18n="Cancel">取消</button>
+            <button type="button" id="btn-token-edit-save" data-i18n="Save">保存</button>
         </div>
     </dialog>
 
@@ -1558,8 +1557,8 @@
     </dialog>
 
     <dialog id="dialog-slug-access" class="slug-access-dialog">
-        <h3 id="slug-access-title" data-i18n="Permission and status">Permission and status</h3>
-        <p class="hint" data-i18n="Choose which resources this slug may use. Every MCP server, including built-in transports, requires explicit access.">Choose which resources this slug may use. Every MCP server, including built-in transports, requires explicit access.</p>
+        <h3 id="slug-access-title" data-i18n="Permission and status">权限和状态</h3>
+        <p class="hint" data-i18n="Choose which resources this slug may use. Every MCP server, including built-in transports, requires explicit access.">选择此站点可使用的资源。包括内置传输在内的所有 MCP 服务器都必须明确授权。</p>
         <div id="slug-unrestricted-scopes" class="slug-unrestricted-scopes"></div>
         <div id="slug-access-tabs" class="slug-access-tabs" role="tablist">
             <button type="button" class="slug-access-tab active" data-access-tab="api_tokens" data-i18n="API Tokens">API Tokens</button>

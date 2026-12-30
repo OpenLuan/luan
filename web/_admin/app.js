@@ -1699,7 +1699,7 @@ function normalizeRemoteBaseUrl(input) {
 async function startRemoteHandsBind(site) {
     if (!site || !site.slug) return;
     if ((site.kind || "local") === "proxy" || site.kind === "remote_hands") {
-        showToast("Proxy sites cannot bind as local.", "error");
+        showToast(tr("Proxy sites cannot bind as local."), "error");
         return;
     }
     const existing = loadRhBinding(site.slug);
@@ -1718,7 +1718,7 @@ async function startRemoteHandsBind(site) {
     if (!remoteUrl) return;
     const base = normalizeRemoteBaseUrl(remoteUrl);
     if (!base) {
-        showToast("Invalid remote URL", "error");
+        showToast(tr("Invalid remote URL"), "error");
         return;
     }
 
@@ -1883,7 +1883,8 @@ function slugAccessSection(title, items, key, editable) {
         const index = entry.index;
         const id = `slug-access-${key}-${index}`;
         const label = item.name || item.path || item.prefix || String(item.id || "");
-        const meta = item.path && item.name ? `${item.path} · ${item.description || ""}` : (item.prefix ? item.prefix : (item.transport || item.type || ""));
+        const rawMeta = item.path && item.name ? `${item.path} · ${item.description || ""}` : (item.prefix ? item.prefix : (item.transport || item.type || ""));
+        const meta = rawMeta === label ? "" : rawMeta;
         const builtin = item.builtin ? " · " + tr("built-in transport") : "";
         const allSites = key === "api_tokens" && item.all_sites;
         const disabled = !editable || allSites ? " disabled" : "";
@@ -2006,11 +2007,11 @@ function renderSlugAccessTab(key) {
         } else {
             const editable = panelKey === "api_tokens" || panelKey === "skills" || editableRoot;
             const note = panelKey === "api_tokens"
-                ? `<p class="hint slug-access-panel-note">${esc(tr("Checked API tokens can access this slug. Unchecked tokens cannot access this slug."))}</p>`
+                ? `<p class="hint slug-access-panel-note">${esc(tr("Checked API tokens can access this site. Unchecked tokens cannot access this site."))}</p>`
                 : panelKey === "mcp_servers"
-                    ? `<p class="hint slug-access-panel-note">${esc(tr("Checked MCP servers can be used by this slug. Unchecked servers cannot be used by this slug."))}</p>`
+                    ? `<p class="hint slug-access-panel-note">${esc(tr("Checked MCP servers can be used by this site. Unchecked servers cannot be used by this site."))}</p>`
                     : panelKey === "service_connections"
-                        ? `<p class="hint slug-access-panel-note">${esc(tr("Checked service connections can be used by this slug. Unchecked connections cannot be used by this slug."))}</p>`
+                        ? `<p class="hint slug-access-panel-note">${esc(tr("Checked service connections can be used by this site. Unchecked connections cannot be used by this site."))}</p>`
                         : panelKey === "skills"
                             ? `<p class="hint slug-access-panel-note">${esc(tr("Checked skills are automatically pre-injected into new conversations. Unchecked skills can still be referenced manually with /skill-name."))}</p>`
                             : "";
@@ -4189,7 +4190,7 @@ async function saveFile() {
     editorBaseline = content;
     clearEditorDraft(currentSite.slug, currentFile);
     updateEditorDirtyUI();
-    showToast("Saved");
+    showToast(tr("Saved"));
 }
 
 async function closeEditor() {
@@ -4559,9 +4560,9 @@ async function renameEntry(entry) {
     try {
         await api("POST", "/sites/" + currentSite.slug + "/files/" + encPath(oldPath) + "/rename", {new_path: newPath});
         if (currentFile === oldPath) currentFile = newPath;
-        showToast("Renamed");
+        showToast(tr("Renamed"));
         loadFiles();
-    } catch (e) { showToast("Rename failed: " + (e.message || "error")); }
+    } catch (e) { showToast(tr("Rename failed") + ": " + (e.message || "error")); }
 }
 
 async function moveEntry(entry) {
@@ -4573,9 +4574,9 @@ async function moveEntry(entry) {
     try {
         await api("POST", "/sites/" + currentSite.slug + "/files/" + encPath(oldPath) + "/rename", {new_path: newPath});
         if (currentFile === oldPath) currentFile = newPath;
-        showToast("Moved to " + (dest || "/"));
+        showToast(tr("Moved to") + " " + (dest || "/"));
         loadFiles();
-    } catch (e) { showToast("Move failed: " + (e.message || "error")); }
+    } catch (e) { showToast(tr("Move failed") + ": " + (e.message || "error")); }
 }
 
 function showMoveDirPicker(oldPath, fileName) {
@@ -4738,7 +4739,7 @@ function newDir() {
 
 function linkDir() {
     if (currentUserRole !== "root") {
-        showToast("Root only");
+        showToast(tr("Root only"));
         return;
     }
     if (currentSite && ((currentSite.kind || "local") === "proxy" || currentSite.kind === "remote_hands")) {
@@ -5728,7 +5729,7 @@ async function closeChatThreadTab(threadId) {
             thread_id: threadId,
         });
     } catch (e) {
-        showToast((e && e.message) || "Close failed", true);
+        showToast((e && e.message) || tr("Close failed"), true);
         return;
     }
     // Only after successful close: drop local running/unread and reconcile slug.
@@ -5876,7 +5877,7 @@ async function deleteClosedThreadById(thread, btn) {
             thread_id: thread.id,
         });
         if (!del || !del.ok) {
-            showToast((del && del.error) || "Delete failed", true);
+            showToast((del && del.error) || tr("Delete failed"), true);
             if (btn) btn.disabled = false;
             return;
         }
@@ -5903,7 +5904,7 @@ async function deleteClosedThreadById(thread, btn) {
             if (dialog && dialog.open) dialog.close();
         }
     } catch (e) {
-        showToast((e && e.message) || "Delete failed", true);
+        showToast((e && e.message) || tr("Delete failed"), true);
         if (btn) btn.disabled = false;
     }
 }
@@ -5924,13 +5925,13 @@ async function forkCurrentThread() {
             thread_id: getChatThreadId(),
         });
         if (!res || !res.ok || !res.thread_id) {
-            showToast((res && res.error) || "Fork failed", true);
+            showToast((res && res.error) || tr("Fork failed"), true);
             return;
         }
         await refreshChatThreads();
         await switchChatThread(res.thread_id);
     } catch (e) {
-        showToast((e && e.message) || "Fork failed", true);
+        showToast((e && e.message) || tr("Fork failed"), true);
     } finally {
         const b = document.getElementById("btn-chat-thread-fork");
         if (b) b.disabled = false;
@@ -11041,7 +11042,7 @@ async function showConfig(tabName, skipHash) {
     tzSelect.value = (prefs && prefs.timezone) || "UTC";
     document.getElementById("cfg-agent-max-iter").value = (prefs && prefs.agent_max_iterations) || "100";
     document.getElementById("cfg-ai-timeout").value = (prefs && prefs.ai_timeout) || "300";
-    document.getElementById("cfg-ai-retries").value = (prefs && prefs.ai_retries) ?? "1";
+    document.getElementById("cfg-ai-retries").value = (prefs && prefs.ai_retries) ?? "10";
     document.getElementById("cfg-ai-retry-delay-ms").value = (prefs && prefs.ai_retry_delay_ms) ?? "0";
     document.getElementById("cfg-tool-timeout").value = (prefs && prefs.tool_timeout) || "290";
     document.getElementById("cfg-max-ephemeral-forks").value = prefs && Number.isInteger(Number(prefs.max_ephemeral_forks))
@@ -11217,7 +11218,7 @@ function saveGeneralConfig() {
             timezone: document.getElementById("cfg-timezone").value,
             agent_max_iterations: parseInt(document.getElementById("cfg-agent-max-iter").value) || 100,
             ai_timeout: parseInt(document.getElementById("cfg-ai-timeout").value) || 300,
-            ai_retries: parseInt(document.getElementById("cfg-ai-retries").value) ?? 1,
+            ai_retries: parseInt(document.getElementById("cfg-ai-retries").value) ?? 10,
             ai_retry_delay_ms: parseInt(document.getElementById("cfg-ai-retry-delay-ms").value, 10) || 0,
             tool_timeout: parseInt(document.getElementById("cfg-tool-timeout").value) || 290,
             max_ephemeral_forks: Math.max(0, Math.min(100, parseInt(document.getElementById("cfg-max-ephemeral-forks").value, 10) || 0)),
@@ -15800,9 +15801,9 @@ document.getElementById("btn-token-edit-save").onclick = async () => {
     try {
         await api("PUT", "/tokens/" + _editingTokenId, {permissions});
         document.getElementById("dialog-token-edit").close();
-        showToast("Permissions updated");
+        showToast(tr("Permissions updated"));
         loadApiTokens();
-    } catch (e) { showToast("Failed: " + (e.message || "unknown")); }
+    } catch (e) { showToast(tr("Failed") + ": " + (e.message || tr("Unknown error"))); }
 };
 document.getElementById("btn-mcp-test").onclick = testMcpServerConnection;
 document.getElementById("mcp-server-form").onsubmit = (e) => { e.preventDefault(); saveMcpServerFromDialog(); };
@@ -15882,24 +15883,18 @@ async function loadMessagingTab() {
         if (timeoutId) clearTimeout(timeoutId);
         if (gen !== imLoadGen) return; // superseded by a newer load/Refresh
         const adapters = (st && st.adapters) || (accts && accts.adapters) || [];
-        const policy = (st && st.policy) || (accts && accts.policy) || {};
-        // list_adapters returns {id, label}; older code wrongly read .channel → "(none)".
-        const adapterNames = Array.isArray(adapters)
-            ? adapters.map(a => {
-                if (typeof a === "string") return a;
-                if (!a || typeof a !== "object") return "";
-                return a.id || a.channel || a.label || "";
-            }).filter(Boolean)
+        const visibleAdapters = Array.isArray(adapters)
+            ? adapters.filter(a => {
+                const id = typeof a === "string" ? a : (a && (a.id || a.channel || ""));
+                return id === "telegram" || id === "weixin";
+            })
             : [];
+        const adapterNames = visibleAdapters.map(a => {
+            const id = typeof a === "string" ? a : (a && (a.id || a.channel || ""));
+            return id === "weixin" ? imT("WeChat") : imT("Telegram");
+        });
         if (statusEl) {
-            const parts = [];
-            parts.push(imT("adapters:") + " " + (adapterNames.length ? adapterNames.join(", ") : imT("(none)")));
-            if (policy && policy.session) parts.push(imT("session:") + " " + policy.session);
-            if (policy && policy.im_fork) parts.push(imT("im_fork: on"));
-            if (policy && policy.default_target_slug) {
-                parts.push(imT("default_target:") + " " + policy.default_target_slug);
-            }
-            statusEl.textContent = parts.join(" · ");
+            statusEl.textContent = imT("Available channels:") + " " + (adapterNames.length ? adapterNames.join(", ") : imT("(none)"));
         }
         const accountList = (accts && accts.accounts) || [];
         renderImAccounts(accountList);
@@ -16073,7 +16068,7 @@ function imTargetSlugOptions(current) {
         seen[slug] = true;
         opts.push({ slug, label: label || slug });
     };
-    add("__workspace_agent__", imT("Workspace Agent (__workspace_agent__)"));
+    add("__workspace_agent__", imT("Workspace Agent"));
     // allSitesCache from admin shell (may be empty if not loaded yet).
     const list = (typeof allSitesCache !== "undefined" && Array.isArray(allSitesCache)) ? allSitesCache : [];
     list.forEach(s => {
@@ -16089,9 +16084,9 @@ function renderImBindings(bindings) {
     const container = document.getElementById("im-bindings-list");
     if (!container) return;
     if (!bindings || bindings.length === 0) {
-        container.innerHTML = '<p class="im-empty">' + imEsc(imT("No linked peers. Use"))
-            + " <strong>" + imEsc(imT("Link a peer")) + "</strong> "
-            + imEsc(imT("(bot + peer id + Agent target), or WeChat QR auto-bind.")) + "</p>";
+        container.innerHTML = '<p class="im-empty">' + imEsc(imT("No linked contacts. Use"))
+            + " <strong>" + imEsc(imT("Link a contact")) + "</strong> "
+            + imEsc(imT("(bot + contact ID + Agent target), or WeChat QR auto-bind.")) + "</p>";
         imApplyI18n(container);
         return;
     }
@@ -16102,18 +16097,16 @@ function renderImBindings(bindings) {
         if (b.display_name) metaParts.push(imEsc(b.display_name));
         if (b.status) metaParts.push(imEsc(b.status));
         const target = b.target_slug || "__workspace_agent__";
-        const tid = b.thread_id || "";
-        if (tid) metaParts.push(imEsc(imT("fork")) + " <code>" + imEsc(tid) + "</code>");
         const slugOpts = imTargetSlugOptions(target).map(o => {
             const sel = o.slug === target ? " selected" : "";
             return `<option value="${imEsc(o.slug)}"${sel}>${imEsc(o.label)}</option>`;
         }).join("");
-        const peerTitle = b.title || (imT("peer") + " " + b.peer_id);
+        const contactTitle = b.title || (imT("contact") + " " + b.peer_id);
         return `<div class="im-card im-card-binding">
             <div class="im-card-main">
                 <div class="im-card-title">
                     <span class="im-channel-badge ${imChannelBadgeClass(ch)}">${imEsc(imChannelLabel(ch))}</span>
-                    <span>${imEsc(peerTitle)}</span>
+                    <span>${imEsc(contactTitle)}</span>
                 </div>
                 <div class="im-card-meta">${metaParts.join(" · ") || "—"}</div>
                 <div class="im-binding-target">
@@ -16122,8 +16115,8 @@ function renderImBindings(bindings) {
                         <select class="im-target-input" data-channel="${imEsc(ch)}"
                             data-peer-id="${imEsc(b.peer_id)}"
                             data-account-id="${imEsc(b.account_id || "")}">${slugOpts}</select>
-                        <input type="text" class="im-target-custom" placeholder="${imEsc(imT("or type site slug"))}"
-                            aria-label="${imEsc(imT("Custom target slug"))}">
+                        <input type="text" class="im-target-custom" placeholder="${imEsc(imT("or type site identifier"))}"
+                            aria-label="${imEsc(imT("Custom site identifier"))}">
                         <button type="button" class="im-btn-primary btn-im-set-target"
                             data-channel="${imEsc(ch)}"
                             data-peer-id="${imEsc(b.peer_id)}"
@@ -16155,7 +16148,7 @@ function renderImBindings(bindings) {
                 const body = { channel, peer_id: peerId, target_slug: targetSlug };
                 if (accountId) body.account_id = accountId;
                 await api("POST", "/im/bindings/target", body);
-                showToast(imT("Target slug saved:") + " " + targetSlug, "success");
+                showToast(imT("Target site saved:") + " " + targetSlug, "success");
                 loadMessagingTab();
             } catch (e) {
                 showInlineMessage(container, peerId + ": " + (e.message || String(e)), "error");
@@ -16168,7 +16161,7 @@ function renderImBindings(bindings) {
             const peerId = btn.getAttribute("data-peer-id");
             const accountId = btn.getAttribute("data-account-id") || undefined;
             if (!channel || !peerId) return;
-            if (!confirm(imT("Unbind") + " " + channel + " " + imT("peer") + " " + peerId + "?")) return;
+            if (!confirm(imT("Unbind") + " " + channel + " " + imT("contact") + " " + peerId + "?")) return;
             showInlineMessage(container, "");
             try {
                 const body = { channel, peer_id: peerId };
@@ -16294,10 +16287,10 @@ function initMessagingTab() {
         if (st.status === "confirmed" || st.status === "success" || (st.ok === true && st.account) || st.already_connected) {
             let okMsg = imT("WeChat linked — chat with the same WeChat account that scanned");
             if (st.already_connected) okMsg = imT("Already connected");
-            else if (st.auto_bound) okMsg = imT("WeChat linked and peer auto-bound — you can chat now");
-            else if (st.scanner_user_id) okMsg = imT("WeChat linked — peer will bind on first message from scanner");
+            else if (st.auto_bound) okMsg = imT("WeChat linked and contact auto-bound — you can chat now");
+            else if (st.scanner_user_id) okMsg = imT("WeChat linked — contact will bind on first message from scanner");
             finishWeixinLoginUi(msgEl, qrEl, verifyRow, okMsg);
-            showToast(st.auto_bound ? imT("WeChat linked + peer bound") : imT("WeChat account linked"), "success");
+            showToast(st.auto_bound ? imT("WeChat linked + contact bound") : imT("WeChat account linked"), "success");
             loadMessagingTab();
             return true;
         }
@@ -16445,7 +16438,7 @@ function initMessagingTab() {
                 return;
             }
             if (!peerId) {
-                imSetInline(msgEl, imT("Peer id required (Telegram numeric user id)"), true);
+                imSetInline(msgEl, imT("Contact ID required (Telegram numeric user ID)"), true);
                 return;
             }
             imSetInline(msgEl, imT("Linking…"));
@@ -16460,7 +16453,7 @@ function initMessagingTab() {
                 };
                 if (displayName) body.display_name = displayName;
                 const res = await api("POST", "/im/bindings/link", body);
-                let okMsg = imT("Peer linked");
+                let okMsg = imT("Contact linked");
                 if (res && res.binding && res.binding.peer_id) {
                     okMsg += " · " + res.binding.peer_id;
                 }
@@ -16472,7 +16465,7 @@ function initMessagingTab() {
                 if (res && res.notice_sent) okMsg += " · " + imT("notified on Telegram");
                 else if (res && res.notice_error) okMsg += " · " + imT("(bot could not DM yet — open bot chat once)");
                 imSetInline(msgEl, okMsg);
-                showToast(imT("Peer linked →") + " " + boundTarget, "success");
+                showToast(imT("Contact linked →") + " " + boundTarget, "success");
                 if (peerEl) peerEl.value = "";
                 if (targetCustomEl) targetCustomEl.value = "";
                 loadMessagingTab();
@@ -16527,7 +16520,7 @@ function initMessagingTab() {
             const completeAnchor = btnComplete.closest(".im-link-grid") || btnComplete;
             showInlineMessage(completeAnchor, "");
             if (!code || !accountId || !peerId) {
-                showInlineMessage(completeAnchor, imT("code, account_id and peer_id required"), "error");
+                showInlineMessage(completeAnchor, imT("Code, account ID and contact ID are required"), "error");
                 return;
             }
             btnComplete.disabled = true;
@@ -17329,15 +17322,15 @@ document.getElementById("btn-change-password").onclick = async () => {
     const msg = document.getElementById("account-pass-msg");
     const newPass = document.getElementById("account-new-pass").value;
     const confirmPass = document.getElementById("account-confirm-pass").value;
-    if (!newPass || newPass.length < 4) { msg.textContent = "Min 4 characters"; msg.style.color = "#c62828"; return; }
-    if (newPass !== confirmPass) { msg.textContent = "Passwords don't match"; msg.style.color = "#c62828"; return; }
+    if (!newPass || newPass.length < 4) { msg.textContent = tr("Min 4 characters"); msg.style.color = "#c62828"; return; }
+    if (newPass !== confirmPass) { msg.textContent = tr("Passwords don't match"); msg.style.color = "#c62828"; return; }
     try {
         await api("POST", "/auth/change-password", {password: newPass});
-        msg.textContent = "Password updated"; msg.style.color = "#2e7d32";
+        msg.textContent = tr("Password updated"); msg.style.color = "#2e7d32";
         document.getElementById("account-new-pass").value = "";
         document.getElementById("account-confirm-pass").value = "";
     } catch (e) {
-        msg.textContent = e.message || "Failed"; msg.style.color = "#c62828";
+        msg.textContent = e.message || tr("Failed"); msg.style.color = "#c62828";
     }
     setTimeout(() => { msg.textContent = ""; }, 3000);
 };
@@ -17363,7 +17356,7 @@ function formatTokenPerms(perms, legacyFullApi) {
         parts.push(`<span class="token-perm-badge no-access">${esc(tr("No sites"))}</span>`);
     }
     if (perms.api && Array.isArray(perms.scopes) && perms.scopes.length > 0) {
-        parts.push(`<span class="token-perm-badge api-badge">${esc(perms.scopes.join(", "))}</span>`);
+        parts.push(`<span class="token-perm-badge api-badge">${esc(perms.scopes.map(scope => tr(scope)).join(", "))}</span>`);
     } else if (perms.api) parts.push(`<span class="token-perm-badge api-badge">${esc(tr("All API"))}</span>`);
     else if (legacyFullApi) parts.push(`<span class="token-perm-badge sites-all">${esc(tr("Legacy full API"))}</span>`);
     return parts.join(" ");
@@ -17377,7 +17370,7 @@ async function loadApiTokens() {
         const [tokens, sites] = await Promise.all([api("GET", "/tokens"), api("GET", "/sites")]);
         _allSiteSlugs = (sites || []).map(s => ({slug: s.slug, name: s.name || s.slug}));
         if (!tokens || tokens.length === 0) {
-            container.innerHTML = '<div class="api-tokens-empty">No API tokens created yet.</div>';
+            container.innerHTML = '<div class="api-tokens-empty">' + esc(tr("No API tokens created yet.")) + '</div>';
             return;
         }
         container.innerHTML = tokens.map(t => {
@@ -17410,7 +17403,7 @@ async function loadApiTokens() {
                     btn.textContent = tr("Copied!");
                     setTimeout(() => { btn.textContent = original; }, 1500);
                 } catch (e) {
-                    showToast("Copy failed: " + (e.message || e), "error");
+                    showToast(tr("Copy failed") + ": " + (e.message || e), "error");
                 }
             };
         });
@@ -17422,7 +17415,7 @@ async function loadApiTokens() {
             btn.onclick = () => deleteApiToken(btn.closest(".api-token-card").dataset.tokenId);
         });
     } catch (e) {
-        container.innerHTML = '<div class="api-tokens-empty">Failed to load tokens.</div>';
+        container.innerHTML = '<div class="api-tokens-empty">' + esc(tr("Failed to load tokens.")) + '</div>';
     }
 }
 
@@ -17495,14 +17488,14 @@ async function loadApiTokenSitesCheckboxes() {
         const sites = await api("GET", "/sites");
         if (!container.isConnected) return;
         if (!sites || sites.length === 0) {
-            container.innerHTML = '<span class="hint">No sites yet</span>';
+            container.innerHTML = `<span class="hint">${esc(tr("No sites yet"))}</span>`;
             return;
         }
         container.innerHTML = sites.map(s =>
             `<label class="api-token-site-item"><input type="checkbox" value="${esc(s.slug)}"> ${esc(s.name || s.slug)}</label>`
         ).join("");
     } catch (e) {
-        if (container.isConnected) container.innerHTML = '<span class="hint">Failed to load sites</span>';
+        if (container.isConnected) container.innerHTML = `<span class="hint">${esc(tr("Failed to load sites"))}</span>`;
     }
 }
 
@@ -17540,7 +17533,7 @@ document.getElementById("btn-create-api-token").onclick = async () => {
 document.getElementById("btn-token-create-cancel").onclick = () => document.getElementById("dialog-token-create").close();
 document.getElementById("btn-token-create-save").onclick = async () => {
     const name = document.getElementById("token-create-name").value.trim();
-    if (!name) { alert("Name is required"); return; }
+    if (!name) { alert(tr("Name is required")); return; }
     const allSites = document.getElementById("token-create-all-sites").checked;
     const allowApi = document.getElementById("token-create-allow-api").checked;
     let sites;
@@ -17565,19 +17558,19 @@ document.getElementById("btn-token-create-save").onclick = async () => {
         document.getElementById("dialog-token-create").close();
         await loadApiTokens();
     } catch (e) {
-        alert("Failed to create token: " + (e.message || e));
+        alert(tr("Failed to create token") + ": " + (e.message || e));
     } finally {
         btn.disabled = false;
     }
 };
 
 async function deleteApiToken(tokenId) {
-    if (!await confirmModal("Revoke this API token? Any applications using it will lose access.")) return;
+    if (!await confirmModal(tr("Revoke this API token? Any applications using it will lose access."))) return;
     try {
         await api("DELETE", "/tokens/" + tokenId);
         loadApiTokens();
     } catch (e) {
-        alert("Failed to delete token: " + (e.message || e));
+        alert(tr("Failed to revoke token") + ": " + (e.message || e));
     }
 }
 document.getElementById("btn-maint-toggle").onclick = toggleMaintenance;
