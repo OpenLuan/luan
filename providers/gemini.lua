@@ -35,12 +35,15 @@ local function convert_tools(tools)
     local declarations = {}
     for _, t in ipairs(tools) do
         local fn = t["function"] or t
-        table.insert(declarations, {
-            name = fn.name,
-            description = fn.description,
-            parameters = fn.parameters,
-        })
+        if type(fn) == "table" and type(fn.name) == "string" and fn.name ~= "" then
+            table.insert(declarations, {
+                name = fn.name,
+                description = fn.description,
+                parameters = fn.parameters,
+            })
+        end
     end
+    if #declarations == 0 then return nil end
     return {{functionDeclarations = declarations}}
 end
 
@@ -166,9 +169,10 @@ function M.build_request(config, messages, tools, stream, opts)
         },
     }
     local reasoning_effort = opts.reasoning_effort
-    if reasoning_effort == "minimal" or reasoning_effort == "low"
+    if not opts.gemini_disable_thinking
+        and (reasoning_effort == "minimal" or reasoning_effort == "low"
         or reasoning_effort == "medium" or reasoning_effort == "high"
-        or reasoning_effort == "xhigh" then
+        or reasoning_effort == "xhigh") then
         body.generationConfig.thinkingConfig = {thinkingLevel = string.upper(reasoning_effort)}
     end
     if opts.temperature then body.generationConfig.temperature = opts.temperature end
@@ -196,7 +200,11 @@ function M.new_state()
 end
 
 local function process_candidate(candidate, state, events)
-    if not candidate or not candidate.content or not candidate.content.parts then return end
+    if not candidate then return end
+    if candidate.finishReason then
+        state.finish_reason = candidate.finishReason
+    end
+    if not candidate.content or not candidate.content.parts then return end
 
     for _, part in ipairs(candidate.content.parts) do
         if part.text then
@@ -210,10 +218,6 @@ local function process_candidate(candidate, state, events)
                 thought_signature = part.thoughtSignature or part.thought_signature,
             })
         end
-    end
-
-    if candidate.finishReason then
-        state.finish_reason = candidate.finishReason
     end
 end
 
@@ -262,6 +266,10 @@ function M.process_chunk(raw_chunk, state)
 end
 
 function M.build_response(state)
+    if state.finish_reason == "MALFORMED_RESPONSE" then
+        return nil, "Gemini upstream returned MALFORMED_RESPONSE", nil, state.usage
+    end
+
     local msg = {role = "assistant"}
     if state.model then msg.model = state.model end
     local full_content = table.concat(state.content_parts)
@@ -306,6 +314,9 @@ function M.parse_response(body)
     end
 
     local candidate = data.candidates[1]
+    if candidate.finishReason == "MALFORMED_RESPONSE" then
+        return nil, nil, "Gemini upstream returned MALFORMED_RESPONSE"
+    end
     local msg = {role = "assistant"}
     local content_parts = {}
     local tool_calls_list = {}

@@ -613,6 +613,45 @@ return function()
     local null_msg, null_err = sap.build_response(sap_null_state)
     check("sap OpenAI null content does not crash", null_err == nil and null_msg ~= nil, null_err)
 
+    -- A Gemini malformed fallback must survive the outer retry loop. The first
+    -- request keeps thinkingConfig, the fallback removes it, and a later retry
+    -- must not restore it after the fallback itself fails.
+    local test_http = require "http_compat"
+    local old_gemini_post = test_http.post
+    local gemini_attempts = 0
+    local gemini_bodies = json.array()
+    local malformed_sse = 'data: {"candidates":[{"content":{"role":"model"},"finishReason":"MALFORMED_RESPONSE"}]}\n\n'
+    local success_sse = 'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"recovered"}]},"finishReason":"STOP"}]}\n\n'
+    test_http.post = function(opts)
+        gemini_attempts = gemini_attempts + 1
+        local ok_body, body = pcall(json.decode, opts.body)
+        if ok_body then gemini_bodies[#gemini_bodies + 1] = body end
+        local payload = gemini_attempts < 3 and malformed_sse or success_sse
+        opts.onheader({responseCode = 200, headers = json.object()})
+        opts.onreceive(payload)
+        return {responseCode = 200, body = payload}
+    end
+    local fallback_ok, fallback_msg, fallback_err = pcall(ai_streaming.call, {
+        ai_provider_type = "gemini",
+        ai_base_url = "http://invalid.local",
+        ai_api_key = "fake",
+        ai_model = "gemini-test",
+        ai_max_tokens = 65536,
+        ai_request_options = {reasoning_effort = "low"},
+        ai_retries = 1,
+        ai_retry_delay_ms = 100,
+    }, {{role = "user", content = "probe"}})
+    test_http.post = old_gemini_post
+    check("Gemini malformed fallback recovers after retry", fallback_ok and fallback_msg
+        and fallback_msg.content == "recovered" and fallback_err == nil, fallback_err)
+    check("Gemini malformed fallback performs original, fallback, and retry", gemini_attempts == 3, gemini_attempts)
+    check("Gemini first malformed request keeps thinkingConfig", gemini_bodies[1]
+        and gemini_bodies[1].generationConfig and gemini_bodies[1].generationConfig.thinkingConfig ~= nil)
+    check("Gemini fallback request removes thinkingConfig", gemini_bodies[2]
+        and gemini_bodies[2].generationConfig and gemini_bodies[2].generationConfig.thinkingConfig == nil)
+    check("Gemini retry keeps thinkingConfig disabled", gemini_bodies[3]
+        and gemini_bodies[3].generationConfig and gemini_bodies[3].generationConfig.thinkingConfig == nil)
+
     if failures > 0 then
         error("provider error mapping checks failed: " .. tostring(failures))
     end

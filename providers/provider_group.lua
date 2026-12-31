@@ -19,7 +19,9 @@ local STREAM_INCOMPLETE_PREFIX = "__stream_incomplete__:"
 -- @param send_event  callback for streaming events (may be nil)
 -- @param is_stopped  function returning true when cancelled (may be nil)
 -- @param call_impl   the low-level streaming call function (from ai_streaming)
-function M.call(config, messages, tools, send_event, is_stopped, call_impl)
+-- @param attempt     outer retry attempt number
+-- @param gemini_thinking_fallback whether the current retry already disabled thinking
+function M.call(config, messages, tools, send_event, is_stopped, call_impl, attempt, gemini_thinking_fallback)
     local noop = function() end
     send_event = send_event or noop
 
@@ -80,6 +82,7 @@ function M.call(config, messages, tools, send_event, is_stopped, call_impl)
             provider_persistence.persist(user_id, dirty)
         end
     end
+    local group_fallback = gemini_thinking_fallback
     for i, member in ipairs(members) do
         if is_stopped and is_stopped() then flush(); return nil, "stopped" end
 
@@ -94,12 +97,15 @@ function M.call(config, messages, tools, send_event, is_stopped, call_impl)
             config.ai_timeout = base_timeout
 
             print("[provider-group]" .. ctx_tag .. " " .. group_name .. ": trying " .. member.name .. " (" .. i .. "/" .. #members .. ")")
-            local msg, err, finish, iter_usage = call_impl(config, messages, tools, send_event, is_stopped)
+            local member_fallback = group_fallback and member.type == "gemini"
+            local msg, err, finish, iter_usage, used_fallback = call_impl(config, messages, tools, send_event, is_stopped,
+                attempt, false, member_fallback)
+            if used_fallback then group_fallback = true end
             if type(err) == "string"
                 and err:sub(1, #STREAM_INCOMPLETE_PREFIX) == STREAM_INCOMPLETE_PREFIX then
                 -- Do not fail over or retry a partially consumed Responses stream.
                 flush()
-                return msg, err, finish, iter_usage
+                return msg, err, finish, iter_usage, used_fallback
             end
             if msg and (msg.content or msg.tool_calls) then
                 if (member.fail_count or 0) ~= 0 then
@@ -118,7 +124,7 @@ function M.call(config, messages, tools, send_event, is_stopped, call_impl)
                 end
                 print("[provider-group]" .. ctx_tag .. " " .. group_name .. ": " .. member.name .. " ok" .. tokens)
                 flush()
-                return msg, err, finish, iter_usage
+                return msg, err, finish, iter_usage, used_fallback
             end
             if msg and not msg.content and not msg.tool_calls then
                 err = err or "empty response from provider"
@@ -146,7 +152,7 @@ function M.call(config, messages, tools, send_event, is_stopped, call_impl)
     config.provider = nil
     config.ai_timeout = base_timeout
     flush()
-    return nil, final_err
+    return nil, final_err, nil, nil, group_fallback
 end
 
 -- Stub methods so providers_mod.get("provider_group") doesn't crash

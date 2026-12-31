@@ -311,7 +311,7 @@ end
 -- Returns: msg, err, finish, usage
 --   msg non-nil = success (or partial content on disconnect)
 --   msg nil + err = retryable failure
-local function call_once(config, messages, tools, send_event, is_stopped, attempt, copilot_refreshed)
+local function call_once(config, messages, tools, send_event, is_stopped, attempt, copilot_refreshed, gemini_thinking_fallback)
     send_event = send_event or noop_event
     attempt = attempt or 0
     tools = sanitize_tools(tools)
@@ -336,6 +336,9 @@ local function call_once(config, messages, tools, send_event, is_stopped, attemp
     local reasoning_effort = (request_options and request_options.reasoning_effort)
         or (client_options and client_options.reasoning_effort)
     if reasoning_effort then ai_opts.reasoning_effort = reasoning_effort end
+    if gemini_thinking_fallback and config.ai_provider_type == "gemini" then
+        ai_opts.gemini_disable_thinking = true
+    end
     local url, headers, body_tbl, build_err = adapter.build_request(config, messages, tools, true, ai_opts)
     if build_err then
         return nil, TERMINAL_ERROR_PREFIX .. build_err
@@ -551,6 +554,27 @@ local function call_once(config, messages, tools, send_event, is_stopped, attemp
             .. " bytes=" .. tostring(#raw_response)
             .. " payload=omitted")
     end
+    local function try_gemini_malformed_fallback()
+        local _, current_parse_err = adapter.build_response(state)
+        if config.ai_provider_type == "gemini"
+            and not gemini_thinking_fallback
+            and attempt == 0
+            and (state.finish_reason == "MALFORMED_RESPONSE"
+                or current_parse_err == "Gemini upstream returned MALFORMED_RESPONSE")
+            and body_tbl.generationConfig
+            and body_tbl.generationConfig.thinkingConfig then
+            log_access("malformed-response-fallback", nil, state.usage)
+            print("[ai] Gemini MALFORMED_RESPONSE; retrying once without thinkingConfig")
+            local fallback_msg, fallback_err, fallback_finish, fallback_usage = call_once(config, messages, tools,
+                send_event, is_stopped, attempt, copilot_refreshed, true)
+            return fallback_msg, fallback_err, fallback_finish, fallback_usage, true
+        end
+        return nil
+    end
+    local fallback_msg, fallback_err, fallback_finish, fallback_usage, used_fallback = try_gemini_malformed_fallback()
+    if used_fallback then
+        return fallback_msg, fallback_err, fallback_finish, fallback_usage, true
+    end
     if r and r.error then
         if is_stopped and is_stopped() then
             local msg, parse_err, finish, usage = adapter.build_response(state)
@@ -642,7 +666,7 @@ local function call_once(config, messages, tools, send_event, is_stopped, attemp
                     return nil, TERMINAL_ERROR_PREFIX .. refresh_err
                 end
                 print("[github-copilot] token rejected; forced refresh and retrying once")
-                return call_once(config, messages, tools, send_event, is_stopped, attempt, true)
+                return call_once(config, messages, tools, send_event, is_stopped, attempt, true, gemini_thinking_fallback)
             end
             return nil, TERMINAL_ERROR_PREFIX .. reason
         end
@@ -748,17 +772,21 @@ function M.call(config, messages, tools, send_event, is_stopped)
     local has_adapter_call = adapter.call ~= nil
 
     local last_err
+    local gemini_thinking_fallback = false
     for attempt = 0, max_retries do
         if is_stopped and is_stopped() then return nil, "stopped" end
 
-        local msg, err, finish, usage
+        local msg, err, finish, usage, used_gemini_fallback
         if has_adapter_call then
             -- provider_group 等: adapter.call 做一轮 failover, call_once 作为单次调用传入
-            msg, err, finish, usage = adapter.call(config, messages, tools, send_event, is_stopped, call_once)
+            msg, err, finish, usage, used_gemini_fallback = adapter.call(config, messages, tools, send_event, is_stopped,
+                call_once, attempt, gemini_thinking_fallback)
         else
             -- 普通 provider: 单次 HTTP 请求
-            msg, err, finish, usage = call_once(config, messages, tools, send_event, is_stopped, attempt)
+            msg, err, finish, usage, used_gemini_fallback = call_once(config, messages, tools, send_event, is_stopped,
+                attempt, false, gemini_thinking_fallback)
         end
+        if used_gemini_fallback then gemini_thinking_fallback = true end
 
         if type(err) == "string"
             and err:sub(1, #STREAM_INCOMPLETE_PREFIX) == STREAM_INCOMPLETE_PREFIX then

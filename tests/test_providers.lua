@@ -430,6 +430,15 @@ check("Gemini maps xhigh reasoning to XHIGH thinking level",
     gemini_xhigh_body and gemini_xhigh_body.generationConfig
         and gemini_xhigh_body.generationConfig.thinkingConfig
         and gemini_xhigh_body.generationConfig.thinkingConfig.thinkingLevel == "XHIGH")
+local _, _, gemini_fallback_body = gemini_provider.build_request(gemini_reasoning_config, {
+    {role = "user", content = "think"},
+}, {{name = "list_files", description = "list files", parameters = {type = "object"}}}, false,
+    {reasoning_effort = "low", gemini_disable_thinking = true})
+check("Gemini fallback omits thinking config but keeps tools",
+    gemini_fallback_body and gemini_fallback_body.generationConfig
+        and gemini_fallback_body.generationConfig.thinkingConfig == nil
+        and gemini_fallback_body.tools and gemini_fallback_body.tools[1].functionDeclarations
+        and gemini_fallback_body.tools[1].functionDeclarations[1].name == "list_files")
 gemini_reasoning_config.ai_request_options.reasoning_effort = "none"
 local _, _, gemini_no_reasoning_body = gemini_provider.build_request(gemini_reasoning_config, {
     {role = "user", content = "think"},
@@ -461,6 +470,26 @@ local _,_,identity_body=gemini_provider.build_request({ai_base_url="https://gemi
 check("Gemini replays matching function call and response ids",
     identity_body.contents[1].parts[1].functionCall.id=="upstream-unique"
     and identity_body.contents[2].parts[1].functionResponse.id=="upstream-unique")
+local _, _, empty_tools_body = gemini_provider.build_request({ai_base_url="https://gemini.invalid",ai_api_key="test",ai_model="gemini-test"},
+    {{role="user",content="hello"}}, {{name=""}, {description="invalid"}}, false)
+check("Gemini omits empty tool declarations",
+    empty_tools_body.tools == nil)
+local _, _, valid_tools_body = gemini_provider.build_request({ai_base_url="https://gemini.invalid",ai_api_key="test",ai_model="gemini-test"},
+    {{role="user",content="hello"}}, {{name="list_files",description="list files",parameters={type="object"}}}, false)
+check("Gemini preserves valid tool declarations",
+    valid_tools_body.tools and valid_tools_body.tools[1].functionDeclarations
+        and valid_tools_body.tools[1].functionDeclarations[1].name == "list_files")
+local malformed_payload = json.encode({candidates={{content={role="model"},finishReason="MALFORMED_RESPONSE"}},
+    usageMetadata={promptTokenCount=10,totalTokenCount=10}})
+local malformed_state = gemini_provider.new_state()
+gemini_provider.process_chunk("data: " .. malformed_payload .. "\n", malformed_state)
+local malformed_msg, malformed_err, _, malformed_usage = gemini_provider.build_response(malformed_state)
+check("Gemini stream surfaces malformed response",
+    malformed_msg == nil and malformed_err == "Gemini upstream returned MALFORMED_RESPONSE"
+        and malformed_usage and malformed_usage.prompt_tokens == 10)
+local _, malformed_parse_usage, malformed_parse_err = gemini_provider.parse_response(malformed_payload)
+check("Gemini sync surfaces malformed response",
+    malformed_parse_usage == nil and malformed_parse_err == "Gemini upstream returned MALFORMED_RESPONSE")
 
 local gemini_default_url, gemini_default_headers, gemini_sig_body = gemini_provider.build_request({
     ai_base_url = "https://gemini.invalid", ai_api_key = "test", ai_model = "gemini-test",
