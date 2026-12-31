@@ -6259,6 +6259,28 @@ async function rollbackChat() {
 let chatCompactFlushPending = false;
 let quickReplyAfterCompact = null;
 
+// Compact completion can race its HTTP response with the SSE done event. Keep the
+// handoff idempotent: whichever completion path observes the quick reply first owns it.
+function flushQuickReplyAfterCompact(slug) {
+    if (!quickReplyAfterCompact || !currentSite || currentSite.slug !== slug
+        || typeof sendChatImmediate !== "function") return false;
+    const quickReply = quickReplyAfterCompact;
+    quickReplyAfterCompact = null;
+    Promise.resolve(sendChatImmediate(quickReply.text, {
+        slug,
+        provider: quickReply.provider,
+        model: quickReply.model,
+    })).then(function (started) {
+        if (!started && !chatLoading && !getPendingText(slug)) {
+            setPendingText(slug, quickReply.text);
+        }
+    }).catch(function (err) {
+        console.warn("quick reply after compact failed", err);
+        if (!chatLoading && !getPendingText(slug)) setPendingText(slug, quickReply.text);
+    });
+    return true;
+}
+
 async function compactChat() {
     if (chatLoading || chatMessages.length === 0 || !currentSite) {
         quickReplyAfterCompact = null;
@@ -6300,6 +6322,10 @@ async function compactChat() {
         if (result.session_id) chatSessionId = result.session_id;
         chatMessages = [];
         renderChat();
+        // The SSE done event normally performs this handoff. This call is a
+        // harmless no-op when SSE already consumed it, and covers the race where
+        // the POST response arrives after the completion event was missed.
+        if (result.compact === true || result.ok === true) flushQuickReplyAfterCompact(currentSite.slug);
         if (retryMsg != null) {
             restoreUserContentToComposer(retryMsg);
             if (currentSite) saveInputDraft(currentSite.slug);
@@ -9238,17 +9264,8 @@ const conn = createConnection({
                     // Compact ends without mid-loop drain — initiator tab flushes once.
                     // Stop leftover still waits for the next idle user send.
                     if (event.compact && !event.stopped && quickReplyAfterCompact
-                        && currentSite && currentSite.slug === slug
-                        && typeof sendChatImmediate === "function") {
-                        const quickReply = quickReplyAfterCompact;
-                        quickReplyAfterCompact = null;
-                        Promise.resolve(sendChatImmediate(quickReply.text, {
-                            slug,
-                            provider: quickReply.provider,
-                            model: quickReply.model,
-                        })).catch(function (err) {
-                            console.warn("quick reply after compact failed", err);
-                        });
+                        && currentSite && currentSite.slug === slug) {
+                        flushQuickReplyAfterCompact(slug);
                     } else if (event.compact && event.stopped) {
                         quickReplyAfterCompact = null;
                         chatCompactFlushPending = false;
