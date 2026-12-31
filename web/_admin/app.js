@@ -11170,6 +11170,7 @@ async function showConfig(tabName, skipHash) {
             const value = cfg.background_process && cfg.background_process[input.dataset.backgroundKey];
             input.value = value == null ? "" : String(value);
         });
+        loadSslCaConfig();
         loadSandboxUsage();
     }
     userProviders = (prefs && prefs.ai_providers) || [];
@@ -11374,6 +11375,127 @@ document.getElementById("btn-save-global-http-proxy").addEventListener("click", 
         showToast(LuanI18n.t("Unable to save global HTTP proxy") + ": " + error.message);
     }
 });
+
+function renderSslCaStatus(data) {
+    const modeEl = document.getElementById("cfg-ssl-ca-mode");
+    const pemEl = document.getElementById("cfg-ssl-ca-pem");
+    const statusEl = document.getElementById("cfg-ssl-ca-status");
+    const warningEl = document.getElementById("cfg-ssl-ca-warning");
+    const replaceWarnEl = document.getElementById("cfg-ssl-ca-replace-warning");
+    const certsEl = document.getElementById("cfg-ssl-ca-certs");
+    const mode = (data && (data.mode === "append" || data.mode === "replace")) ? data.mode : "builtin";
+    if (modeEl) modeEl.value = mode;
+    if (replaceWarnEl) replaceWarnEl.hidden = mode !== "replace";
+    if (pemEl && data && typeof data.pem === "string") pemEl.value = data.pem;
+    if (statusEl) {
+        const count = data && typeof data.custom_cert_count === "number" ? data.custom_cert_count : 0;
+        if (mode === "append") {
+            statusEl.textContent = LuanI18n.t("Appending {count} custom certificate(s) to built-in bundle").replace("{count}", String(count));
+        } else if (mode === "replace") {
+            statusEl.textContent = LuanI18n.t("Replacing built-in bundle with {count} custom certificate(s)").replace("{count}", String(count));
+        } else if (count > 0) {
+            statusEl.textContent = LuanI18n.t("Using built-in bundle ({count} custom certificate(s) saved)").replace("{count}", String(count));
+        } else {
+            statusEl.textContent = LuanI18n.t("Built-in CA bundle (default)");
+        }
+    }
+    if (warningEl) {
+        const warn = data && typeof data.fallback_warning === "string" ? data.fallback_warning : "";
+        warningEl.textContent = warn;
+        warningEl.hidden = !warn;
+    }
+    if (certsEl) {
+        const list = data && Array.isArray(data.certificates) ? data.certificates : [];
+        if (list.length === 0) {
+            certsEl.innerHTML = "";
+        } else {
+            certsEl.innerHTML = list.map((c, idx) => {
+                const subj = esc(c.subject || "(unknown subject)");
+                const exp = c.not_after ? " — " + esc(c.not_after) : "";
+                return `<div>${idx + 1}. <code>${subj}</code>${exp}</div>`;
+            }).join("");
+        }
+    }
+}
+
+async function loadSslCaConfig() {
+    try {
+        const data = await api("GET", "/config/ssl-ca");
+        renderSslCaStatus(data || {});
+    } catch (_) {
+        // Ignore if user lacks root permission or endpoint unavailable.
+    }
+}
+
+const sslCaModeEl = document.getElementById("cfg-ssl-ca-mode");
+if (sslCaModeEl) {
+    sslCaModeEl.addEventListener("change", () => {
+        const replaceWarnEl = document.getElementById("cfg-ssl-ca-replace-warning");
+        if (replaceWarnEl) replaceWarnEl.hidden = sslCaModeEl.value !== "replace";
+    });
+}
+
+const btnImportSslCa = document.getElementById("btn-import-ssl-ca");
+const fileImportSslCa = document.getElementById("cfg-ssl-ca-file");
+if (btnImportSslCa && fileImportSslCa) {
+    btnImportSslCa.addEventListener("click", () => {
+        fileImportSslCa.value = "";
+        fileImportSslCa.click();
+    });
+    fileImportSslCa.addEventListener("change", () => {
+        const file = fileImportSslCa.files && fileImportSslCa.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const pemEl = document.getElementById("cfg-ssl-ca-pem");
+            if (pemEl) {
+                const existing = String(pemEl.value || "").trim();
+                const incoming = String(reader.result || "").trim();
+                pemEl.value = existing ? (existing + "\n" + incoming) : incoming;
+            }
+        };
+        reader.readAsText(file);
+    });
+}
+
+const btnSaveSslCa = document.getElementById("btn-save-ssl-ca");
+if (btnSaveSslCa) {
+    btnSaveSslCa.addEventListener("click", async () => {
+        const modeEl = document.getElementById("cfg-ssl-ca-mode");
+        const pemEl = document.getElementById("cfg-ssl-ca-pem");
+        const mode = modeEl ? modeEl.value : "builtin";
+        const pem = pemEl ? String(pemEl.value || "") : "";
+        btnSaveSslCa.disabled = true;
+        try {
+            const data = await api("PUT", "/config/ssl-ca", { mode, pem });
+            renderSslCaStatus(data || {});
+            showToast(LuanI18n.t("SSL CA certificates saved"));
+        } catch (error) {
+            showToast(LuanI18n.t("Unable to save SSL CA certificates") + ": " + error.message);
+        } finally {
+            btnSaveSslCa.disabled = false;
+        }
+    });
+}
+
+const btnResetSslCa = document.getElementById("btn-reset-ssl-ca");
+if (btnResetSslCa) {
+    btnResetSslCa.addEventListener("click", async () => {
+        if (!await confirmModal(LuanI18n.t("Reset SSL CA settings to built-in bundle and delete custom certificates?"))) {
+            return;
+        }
+        btnResetSslCa.disabled = true;
+        try {
+            const data = await api("DELETE", "/config/ssl-ca");
+            renderSslCaStatus(data || {});
+            showToast(LuanI18n.t("SSL CA certificates reset to built-in"));
+        } catch (error) {
+            showToast(LuanI18n.t("Unable to reset SSL CA certificates") + ": " + error.message);
+        } finally {
+            btnResetSslCa.disabled = false;
+        }
+    });
+}
 
 document.getElementById("btn-save-background-process").addEventListener("click", async () => {
     const button = document.getElementById("btn-save-background-process");

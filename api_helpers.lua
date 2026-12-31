@@ -960,6 +960,7 @@ function M.parse_api_path(path)
     if rest == "tokens" then return "api_tokens" end
     local token_id = rest:match("^tokens/(%d+)$")
     if token_id then return "api_token_item", token_id end
+    if rest == "config/ssl-ca" then return "config_ssl_ca" end
     if rest == "config/test-global-http-proxy" then return "config_test_global_http_proxy" end
     if rest == "config/test-provider" then return "test_provider" end
     if rest == "config/test-mcp-server" then return "test_mcp_server" end

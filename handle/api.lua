@@ -523,7 +523,7 @@ local function api_scope_for(resource, method)
         token_usage = "usage:read", my_usage = "usage:read", slug_usage = "usage:read",
         instruction_usage = "usage:read", model_prices = "pricing:read", model_prices_export = "pricing:read",
         site_agent_stats = "usage:read", site_agent_stats_model = "usage:read",
-        config_providers = "providers:read", config_mcp_servers = "providers:read",
+        config_providers = "providers:read", config_mcp_servers = "providers:read", config_ssl_ca = "providers:read",
         copilot_quota = "providers:read",
         service_connections = "providers:read", service_connection = "providers:read",
         global_process_list = "process:read", global_process_get = "process:read", global_process_log = "process:read",
@@ -557,10 +557,13 @@ local function api_scope_for(resource, method)
 end
 
 local function require_api_scope(req, resp, resource, slug)
-    if resource == "execution_access" and req.method ~= "GET" then
+    if (resource == "execution_access" or resource == "config_ssl_ca") and req.method ~= "GET" then
         local user = Auth.get_current_user(req, resp)
         if user and user._api_token then
-            H.error_resp(resp, 403, "Execution permissions require a browser login")
+            local msg = resource == "config_ssl_ca"
+                and "SSL CA settings require a browser login"
+                or "Execution permissions require a browser login"
+            H.error_resp(resp, 403, msg)
             return false
         end
     end
@@ -1964,6 +1967,8 @@ local function onGet(req, resp)
         return Config.get_config_providers(req, resp)
     elseif resource == "config_mcp_servers" then
         return Config.get_mcp_servers(req, resp)
+    elseif resource == "config_ssl_ca" then
+        return Config.get_ssl_ca(req, resp)
     elseif resource == "model_prices" then
         return Config.get_model_prices(req, resp)
     elseif resource == "llm_traces" then
@@ -2398,6 +2403,8 @@ local function onPut(req, resp)
         return CronH.update_job(req, resp, slug, file_path)
     elseif resource == "config" then
         return Config.put_config(req, resp)
+    elseif resource == "config_ssl_ca" then
+        return Config.put_ssl_ca(req, resp)
     elseif resource == "model_price" then
         return Config.update_model_price(req, resp, slug)
     elseif resource == "execution_access" then
@@ -2462,6 +2469,8 @@ local function onDelete(req, resp)
         return H.json_resp(resp, {ok = true, cleared = LlmTrace.clear(user.id)})
     elseif resource == "instruction_usage" then
         return Config.clear_instruction_usage(req, resp)
+    elseif resource == "config_ssl_ca" then
+        return Config.delete_ssl_ca(req, resp)
     elseif resource == "site_agent_stats_model" then
         return Sites.delete_agent_model_stats(req, resp, slug, file_path)
     elseif resource == "site_agent_stats" then

@@ -391,6 +391,9 @@ function M.put_config(req, resp)
         end
         current.global_http_proxy_enabled = data.global_http_proxy_enabled
     end
+    if data.ssl_ca_mode ~= nil or data.ssl_ca_pem ~= nil then
+        return H.error_resp(resp, 400, "Use /_api/config/ssl-ca to update SSL CA settings")
+    end
     if data.fan_http_backend ~= nil then
         if data.fan_http_backend ~= "c" and data.fan_http_backend ~= "lua" then
             return H.error_resp(resp, 400, "fan_http_backend must be c or lua")
@@ -622,6 +625,44 @@ function M.test_global_http_proxy(req, resp)
         return H.json_resp(resp, {ok = false, status = tonumber(status) or 0}, 200)
     end
     return H.json_resp(resp, result)
+end
+
+function M.get_ssl_ca(req, resp)
+    if not require_root(req, resp) then return end
+    local ssl_ca = require("ssl_ca")
+    return H.json_resp(resp, ssl_ca.get_status(true))
+end
+
+function M.put_ssl_ca(req, resp)
+    local cur = Auth.get_current_user(req, resp)
+    if cur and cur._api_token then
+        return H.error_resp(resp, 403, "SSL CA settings require a browser login")
+    end
+    local user = require_root(req, resp)
+    if not user then return end
+    local data = H.parse_json_body(req, resp)
+    if not data then return end
+    local ssl_ca = require("ssl_ca")
+    local status, err = ssl_ca.save(data.mode, data.pem)
+    if not status then
+        return H.error_resp(resp, 400, err or "invalid SSL CA configuration")
+    end
+    return H.json_resp(resp, status)
+end
+
+function M.delete_ssl_ca(req, resp)
+    local cur = Auth.get_current_user(req, resp)
+    if cur and cur._api_token then
+        return H.error_resp(resp, 403, "SSL CA settings require a browser login")
+    end
+    local user = require_root(req, resp)
+    if not user then return end
+    local ssl_ca = require("ssl_ca")
+    local status, err = ssl_ca.clear()
+    if not status then
+        return H.error_resp(resp, 500, err or "failed to reset SSL CA configuration")
+    end
+    return H.json_resp(resp, status)
 end
 
 function M.run_benchmark(req, resp)

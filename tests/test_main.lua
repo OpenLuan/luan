@@ -15,6 +15,7 @@ local suites = {
     bash_cwd = "test_bash_cwd",
     file_history = "test_file_history",
     global_http_proxy = "test_global_http_proxy",
+    ssl_ca = "test_ssl_ca",
     api = "test_api",
     site_static = "test_site_static",
     site_static_http = "test_site_static_http",

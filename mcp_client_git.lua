@@ -178,6 +178,10 @@ local function git_child_env(extra_env)
     local env = {PATH = agent_tools_fs_util.get_bash_path()}
     local proxy = require("global_http_proxy").bash_env()
     for key, value in pairs(proxy or {}) do env[key] = value end
+    local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+    if ok_ca and type(ssl_ca) == "table" and type(ssl_ca.bash_env) == "function" then
+        for key, value in pairs(ssl_ca.bash_env() or {}) do env[key] = value end
+    end
     if type(extra_env) == "table" then
         for key, value in pairs(extra_env) do
             env[key] = value

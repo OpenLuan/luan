@@ -445,6 +445,8 @@ static int l_request(lua_State *L) {
     const char *proxy = NULL;
     const char *proxyuser = NULL;
     const char *proxypassword = NULL;
+    const char *cainfo = NULL;
+    const char *capath = NULL;
     CI_Request *r;
     CURLMcode mrc;
 
@@ -509,6 +511,12 @@ static int l_request(lua_State *L) {
     lua_getfield(L, 1, "proxytunnel");
     if (lua_isboolean(L, -1)) proxytunnel = lua_toboolean(L, -1);
     lua_pop(L, 1);
+    lua_getfield(L, 1, "cainfo");
+    if (lua_isstring(L, -1)) cainfo = lua_tostring(L, -1);
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "capath");
+    if (lua_isstring(L, -1)) capath = lua_tostring(L, -1);
+    lua_pop(L, 1);
 
     if (!ci_multi) {
         ci_main_L = fan_coro_main(L);
@@ -556,6 +564,12 @@ static int l_request(lua_State *L) {
     curl_easy_setopt(r->easy, CURLOPT_FOLLOWLOCATION, 0L);
     curl_easy_setopt(r->easy, CURLOPT_SSL_VERIFYPEER, verify_peer ? 1L : 0L);
     curl_easy_setopt(r->easy, CURLOPT_SSL_VERIFYHOST, verify_host ? 2L : 0L);
+    if (cainfo && cainfo[0] != '\0') {
+        curl_easy_setopt(r->easy, CURLOPT_CAINFO, cainfo);
+    }
+    if (capath && capath[0] != '\0') {
+        curl_easy_setopt(r->easy, CURLOPT_CAPATH, capath);
+    }
     curl_easy_setopt(r->easy, CURLOPT_ERRORBUFFER, r->error);
     curl_easy_setopt(r->easy, CURLOPT_PRIVATE, r);
     curl_easy_setopt(r->easy, CURLOPT_WRITEFUNCTION, write_cb);

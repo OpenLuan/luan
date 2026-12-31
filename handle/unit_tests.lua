@@ -49,6 +49,7 @@ local units = {
     bash_cwd = "test_bash_cwd.lua",
     file_history = "test_file_history.lua",
     global_http_proxy = "test_global_http_proxy.lua",
+    ssl_ca = "test_ssl_ca.lua",
     mcp_git = "test_mcp_git.lua",
     mcp_gh = "test_mcp_gh.lua",
     mcp_ssh_sync = "test_mcp_ssh_sync.lua",

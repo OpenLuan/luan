@@ -33,13 +33,18 @@ local webfile = require "webfile"
 -- macOS), which fails with "unable to get local issuer certificate (20)"
 -- for every provider / webhook call. Per-request opts.cainfo still wins.
 do
-  local cacert = (WORKDIR or "") .. "cacert.pem"
-  local f = io.open(cacert, "rb")
-  if f then
-    f:close()
-    local ok_http, http = pcall(require, "fan.http")
-    if ok_http and http and http.cainfo then
-      http.cainfo(cacert)
+  local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+  if ok_ca and type(ssl_ca) == "table" and type(ssl_ca.init) == "function" then
+    ssl_ca.init()
+  else
+    local cacert = (WORKDIR or "") .. "cacert.pem"
+    local f = io.open(cacert, "rb")
+    if f then
+      f:close()
+      local ok_http, http = pcall(require, "fan.http")
+      if ok_http and http and http.cainfo then
+        http.cainfo(cacert)
+      end
     end
   end
 end

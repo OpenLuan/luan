@@ -559,6 +559,13 @@ local function resolve_cainfo(configured)
     if type(configured) == "string" and configured ~= "" then
         table.insert(candidates, configured)
     end
+    local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+    if ok_ca and type(ssl_ca) == "table" and type(ssl_ca.get_effective_cainfo) == "function" then
+        local effective = ssl_ca.get_effective_cainfo()
+        if type(effective) == "string" and effective ~= "" then
+            table.insert(candidates, effective)
+        end
+    end
     table.insert(candidates, "/etc/ssl/certs/ca-certificates.crt")
     table.insert(candidates, "/etc/ssl/cert.pem")
     table.insert(candidates, "/etc/pki/tls/certs/ca-bundle.crt")

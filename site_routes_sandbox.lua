@@ -502,7 +502,22 @@ function M.install(D)
             openssl = require "openssl",
             zlib = require "zlib",
             iconv = require "iconv",
-            curlimp = curlimp,  -- nil when native module unavailable (non-Xcode/Docker builds)
+            curlimp = curlimp and setmetatable({
+                request = function(args)
+                    if type(args) == "table" and args.cainfo == nil then
+                        local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+                        local effective = ok_ca and type(ssl_ca) == "table" and ssl_ca.get_effective_cainfo
+                            and ssl_ca.get_effective_cainfo() or nil
+                        if effective and effective ~= "" then
+                            local copy = {}
+                            for k, v in pairs(args) do copy[k] = v end
+                            copy.cainfo = effective
+                            args = copy
+                        end
+                    end
+                    return curlimp.request(args)
+                end,
+            }, {__index = curlimp}) or nil,  -- nil when native module unavailable (non-Xcode/Docker builds)
             -- AES-GCM + AAD. Backed by luafan2's fan.crypto.gcm; the v1 webase
             -- gcm.so native module was retired when luafan2 absorbed webase.
             gcm = (function()
@@ -637,6 +652,13 @@ function M.install(D)
                         local candidates = {}
                         if type(configured) == "string" and configured ~= "" then
                             table.insert(candidates, configured)
+                        end
+                        local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+                        if ok_ca and type(ssl_ca) == "table" and type(ssl_ca.get_effective_cainfo) == "function" then
+                            local effective = ssl_ca.get_effective_cainfo()
+                            if type(effective) == "string" and effective ~= "" then
+                                table.insert(candidates, effective)
+                            end
                         end
                         table.insert(candidates, "/etc/ssl/certs/ca-certificates.crt")
                         table.insert(candidates, "/etc/ssl/cert.pem")

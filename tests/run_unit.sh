@@ -126,6 +126,7 @@ run_unit() {
         test_yaml.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(yaml) ;;
         test_manifest.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(manifest) ;;
         test_global_http_proxy.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(global_http_proxy) ;;
+        test_ssl_ca.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(ssl_ca) ;;
         test_api.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(api) ;;
         test_json.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(json) ;;
         test_native_digest.lua) script="$SCRIPT_DIR/test_main.lua"; script_args=(native_digest) ;;
@@ -353,6 +354,7 @@ run_selected test_ai_skills.lua ai_skills
 run_selected test_manifest.lua manifest
 run_selected test_bash_cwd.lua bash_cwd
 run_selected test_global_http_proxy.lua global_http_proxy
+run_selected test_ssl_ca.lua ssl_ca
 run_selected test_process_completion.lua process_completion
 run_selected test_agent_tools_batch.lua agent_tools_batch
 run_selected test_openai_embedded_thinking.lua openai_embedded_thinking

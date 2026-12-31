@@ -27,6 +27,16 @@ end
 function M.request(args)
     local impl = resolve()
     if not impl then return nil, "no curlimp backend available" end
+    if type(args) == "table" and args.cainfo == nil then
+        local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+        local effective = ok_ca and type(ssl_ca) == "table" and ssl_ca.get_effective_cainfo and ssl_ca.get_effective_cainfo() or nil
+        if effective and effective ~= "" then
+            local copy = {}
+            for k, v in pairs(args) do copy[k] = v end
+            copy.cainfo = effective
+            args = copy
+        end
+    end
     return impl.request(args)
 end
 

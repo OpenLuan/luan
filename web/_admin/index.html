@@ -572,6 +572,30 @@
                             </div>
                             <p class="hint" id="cfg-global-http-proxy-test-result" role="status" aria-live="polite" hidden></p>
                         </div>
+                        <div class="config-section" id="ssl-ca-settings">
+                            <h3 data-i18n="SSL CA Certificates">SSL CA Certificates</h3>
+                            <p class="hint" data-i18n="Configure trusted CA certificates for outbound HTTPS (fan.http, curlimp, TCP TLS, and Bash/Git child processes). Changes require a browser login and cannot be modified using an API token.">Configure trusted CA certificates for outbound HTTPS (fan.http, curlimp, TCP TLS, and Bash/Git child processes). Changes require a browser login and cannot be modified using an API token.</p>
+                            <label><span data-i18n="Certificate trust mode">Certificate trust mode</span>
+                                <select id="cfg-ssl-ca-mode">
+                                    <option value="builtin" data-i18n="Built-in CA bundle (default)">Built-in CA bundle (default)</option>
+                                    <option value="append" data-i18n="Append custom certificates to built-in bundle">Append custom certificates to built-in bundle</option>
+                                    <option value="replace" data-i18n="Replace built-in bundle with custom certificates only">Replace built-in bundle with custom certificates only</option>
+                                </select>
+                            </label>
+                            <p class="hint" id="cfg-ssl-ca-replace-warning" style="color:#b45309" hidden data-i18n="Warning: Replacing the built-in CA bundle removes public root CAs. Public AI providers and external HTTPS endpoints will fail unless their CA is included below.">Warning: Replacing the built-in CA bundle removes public root CAs. Public AI providers and external HTTPS endpoints will fail unless their CA is included below.</p>
+                            <label style="margin-top:8px"><span data-i18n="Custom CA certificates (PEM)">Custom CA certificates (PEM)</span>
+                                <textarea id="cfg-ssl-ca-pem" rows="6" spellcheck="false" autocomplete="off" dir="ltr" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;box-sizing:border-box;padding:8px 10px;line-height:1.4"></textarea>
+                            </label>
+                            <p class="hint"><span data-i18n="CA status">CA status</span>: <strong id="cfg-ssl-ca-status" data-i18n="Built-in CA bundle (default)">Built-in CA bundle (default)</strong></p>
+                            <p class="hint" id="cfg-ssl-ca-warning" style="color:#b91c1c" hidden></p>
+                            <div id="cfg-ssl-ca-certs" class="hint" style="margin-top:4px"></div>
+                            <input type="file" id="cfg-ssl-ca-file" accept=".pem,.crt,.cer,.txt" hidden>
+                            <div class="global-http-proxy-actions" style="margin-top:8px">
+                                <button type="button" id="btn-import-ssl-ca" data-i18n="Import PEM file">Import PEM file</button>
+                                <button type="button" id="btn-save-ssl-ca" data-i18n="Save certificates">Save certificates</button>
+                                <button type="button" id="btn-reset-ssl-ca" class="btn-danger" data-i18n="Reset to built-in">Reset to built-in</button>
+                            </div>
+                        </div>
                         <div class="config-section">
                             <h3 data-i18n="Bash Command Allowlist">Bash Command Allowlist</h3>
                             <p class="hint" data-i18n="When restricted execution is enabled, root users can run the commands listed here through Bash. Enter one executable name or absolute path per line. Relative paths use the current site workspace; host absolute paths require unrestricted execution. Shell operators such as pipes and redirects are not supported.">When restricted execution is enabled, root users can run the commands listed here through Bash. Enter one executable name or absolute path per line. Relative paths use the current site workspace; host absolute paths require unrestricted execution. Shell operators such as pipes and redirects are not supported.</p>

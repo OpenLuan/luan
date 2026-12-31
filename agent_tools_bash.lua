@@ -122,6 +122,13 @@ function M.bash(ctx, args)
     if proxy_env then
         for key, value in pairs(proxy_env) do child_env[key] = value end
     end
+    local ok_ca, ssl_ca = pcall(require, "ssl_ca")
+    if ok_ca and type(ssl_ca) == "table" and type(ssl_ca.bash_env) == "function" then
+        local ca_env = ssl_ca.bash_env()
+        if ca_env then
+            for key, value in pairs(ca_env) do child_env[key] = value end
+        end
+    end
     local process_opts = {
         command = {"/bin/sh", "-c", sh_cmd},
         cwd = cwd,
