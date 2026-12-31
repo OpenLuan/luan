@@ -1864,7 +1864,6 @@ function getRememberedSlugAccessTab(slug) {
 }
 
 let slugAccessDraft = null;
-let slugAccessDeleteMode = false;
 
 function hideSiteSidebarCtxMenu() {
     if (siteSidebarCtxMenu) {
@@ -1898,11 +1897,13 @@ function slugAccessSection(title, items, key, editable) {
 function renderSiteStatusTable(stats) {
     const data = stats || emptySiteUsageStats();
     const num = (value) => Number(value) || 0;
+    const cachePercent = (input, cached) => input > 0 ? `${((cached / input) * 100).toFixed(2)}%` : "—";
     const rows = [
         ["Input", data.prompt_tokens],
+        ["Cache Read", data.cached_tokens],
+        ["Input Cache %", cachePercent(num(data.prompt_tokens), num(data.cached_tokens))],
         ["Output", data.completion_tokens],
         ["Total Tokens", data.total_tokens != null ? data.total_tokens : num(data.prompt_tokens) + num(data.completion_tokens)],
-        ["Cache Read", data.cached_tokens],
         ["Cache Create", data.cache_creation_tokens],
         ["Turns", data.turns],
         ["API Calls", data.call_count],
@@ -1911,24 +1912,23 @@ function renderSiteStatusTable(stats) {
     const costText = data.estimated_cost != null ? `${data.currency || "USD"} ${Number(data.estimated_cost).toFixed(6)}` : "—";
     let html = `<div class="slug-access-status-section"><table class="usage-cc-table slug-access-status-table"><thead><tr><th>${esc(tr("Metric"))}</th><th>${esc(tr("Value"))}</th></tr></thead><tbody>`;
     rows.forEach(([label, value]) => {
-        html += `<tr><td>${esc(tr(label))}</td><td class="slug-access-status-number">${esc(Number(value || 0).toLocaleString())}</td></tr>`;
+        html += `<tr><td>${esc(tr(label))}</td><td class="slug-access-status-number">${esc(typeof value === "string" ? value : Number(value || 0).toLocaleString())}</td></tr>`;
     });
     html += `<tr><td>${esc(tr("Estimated Cost"))}</td><td class="slug-access-status-number">${esc(costText)}</td></tr>`;
     html += "</tbody></table></div>";
 
     const models = Array.isArray(data.models) ? data.models : [];
     if (models.length) {
-        const deleteHeader = slugAccessDeleteMode ? `<th>${esc(tr("Actions"))}</th>` : "";
-        html += `<div class="slug-access-status-section"><h4>${esc(tr("By model"))}</h4><table class="usage-cc-table slug-access-model-table"><thead><tr><th>${esc(tr("Model"))}</th><th>${esc(tr("Input"))}</th><th>${esc(tr("Output"))}</th><th>${esc(tr("Cache Read"))}</th><th>${esc(tr("Cache Create"))}</th><th>${esc(tr("Total Tokens"))}</th><th>${esc(tr("Calls"))}</th><th>${esc(tr("Cost"))}</th>${deleteHeader}</tr></thead><tbody>`;
+        const deleteHeader = `<th>${esc(tr("Actions"))}</th>`;
+        html += `<div class="slug-access-status-section"><h4>${esc(tr("By model"))}</h4><table class="usage-cc-table slug-access-model-table"><thead><tr><th>${esc(tr("Model"))}</th><th>${esc(tr("Input"))}</th><th>${esc(tr("Cache Read"))}</th><th>${esc(tr("Input Cache %"))}</th><th>${esc(tr("Output"))}</th><th>${esc(tr("Cache Create"))}</th><th>${esc(tr("Total Tokens"))}</th><th>${esc(tr("Calls"))}</th><th>${esc(tr("Cost"))}</th>${deleteHeader}</tr></thead><tbody>`;
         models.forEach((model, index) => {
             const input = num(model.prompt_tokens);
             const output = num(model.completion_tokens);
+            const cached = num(model.cached_tokens);
             const total = model.total_tokens != null ? num(model.total_tokens) : input + output;
             const modelCost = model.estimated_cost != null ? `${model.currency || data.currency || "USD"} ${Number(model.estimated_cost).toFixed(6)}` : "—";
-            const deleteButton = slugAccessDeleteMode
-                ? `<button type="button" class="site-usage-model-delete" data-model-index="${index}" title="${esc(tr("Delete usage cell"))}" aria-label="${esc(tr("Delete usage cell"))}">×</button>`
-                : "";
-            html += `<tr><td>${esc(model.model || "unknown")}</td><td class="slug-access-status-number">${input.toLocaleString()}</td><td class="slug-access-status-number">${output.toLocaleString()}</td><td class="slug-access-status-number">${num(model.cached_tokens).toLocaleString()}</td><td class="slug-access-status-number">${num(model.cache_creation_tokens).toLocaleString()}</td><td class="slug-access-status-number">${total.toLocaleString()}</td><td class="slug-access-status-number">${num(model.call_count).toLocaleString()}</td><td class="slug-access-status-number">${esc(modelCost)}</td>${deleteButton ? `<td class="site-usage-model-delete-cell">${deleteButton}</td>` : ""}</tr>`;
+            const deleteButton = `<button type="button" class="site-usage-model-delete" data-model-index="${index}" title="${esc(tr("Delete usage cell"))}" aria-label="${esc(tr("Delete usage cell"))}">×</button>`;
+            html += `<tr><td>${esc(model.model || "unknown")}</td><td class="slug-access-status-number">${input.toLocaleString()}</td><td class="slug-access-status-number">${cached.toLocaleString()}</td><td class="slug-access-status-number">${cachePercent(input, cached)}</td><td class="slug-access-status-number">${output.toLocaleString()}</td><td class="slug-access-status-number">${num(model.cache_creation_tokens).toLocaleString()}</td><td class="slug-access-status-number">${total.toLocaleString()}</td><td class="slug-access-status-number">${num(model.call_count).toLocaleString()}</td><td class="slug-access-status-number">${esc(modelCost)}</td><td class="site-usage-model-delete-cell">${deleteButton}</td></tr>`;
         });
         html += "</tbody></table></div>";
     }
@@ -2000,10 +2000,7 @@ function renderSlugAccessTab(key) {
     const panels = visibleTabs.map((panelKey) => { 
         let content;
         if (panelKey === "status") {
-            const deleteNote = slugAccessDeleteMode
-                ? `<p class="hint slug-access-panel-note slug-access-delete-note">${esc(tr("Delete mode: click × beside a model to remove its usage data for this user and site."))}</p>`
-                : "";
-            content = deleteNote + renderSiteStatusTable(siteAgentStatsCache);
+            content = renderSiteStatusTable(siteAgentStatsCache);
         } else {
             const editable = panelKey === "api_tokens" || panelKey === "skills" || editableRoot;
             const note = panelKey === "api_tokens"
@@ -2048,9 +2045,8 @@ document.querySelectorAll(".slug-access-tab").forEach((tab) => {
     };
 });
 
-async function openSlugAccess(site, deleteMode) {
+async function openSlugAccess(site) {
     if (!site || !site.slug) return;
-    slugAccessDeleteMode = deleteMode === true;
     const dialog = document.getElementById("dialog-slug-access");
     const body = document.getElementById("slug-access-body");
     const title = document.getElementById("slug-access-title");
@@ -14679,7 +14675,7 @@ document.getElementById("btn-compact-database").onclick = async () => {
         showToast(tr("Failed to compact database") + ": " + (e.message || "error"));
     } finally { button.disabled = false; }
 };
-document.getElementById("btn-slug-access").onclick = (event) => openSlugAccess(currentSite, event.altKey);
+document.getElementById("btn-slug-access").onclick = () => openSlugAccess(currentSite);
 document.getElementById("btn-cancel-rename").onclick = () => document.getElementById("dialog-rename-site").close();
 
 // New-site dialog drag-drop / file picker for importing a site archive.
@@ -17089,9 +17085,19 @@ function usageRowNums(r) {
     };
 }
 
+function usageCachePercent(input, cached) {
+    const value = Number(input) || 0;
+    return value > 0 ? `${(((Number(cached) || 0) / value) * 100).toFixed(2)}%` : "—";
+}
+
 function usageNumCell(n) {
     const v = Number(n) || 0;
     return `<td style="padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums" title="${esc(v.toLocaleString())}">${fmtCount(v)}</td>`;
+}
+
+function usagePercentCell(input, cached) {
+    const value = usageCachePercent(input, cached);
+    return `<td style="padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums" title="${esc(value)}">${esc(value)}</td>`;
 }
 
 function usageCostCell(n) {
@@ -17100,7 +17106,7 @@ function usageCostCell(n) {
     return `<td style="padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums" title="${esc(v.toFixed(5))}">$${v.toFixed(5)}</td>`;
 }
 
-/** ccusage-style table: Input / Output / Cache Create / Cache Read / Total (+ optional User). */
+/** ccusage-style table: Input / Cache Read / Input Cache % / Output / Cache Create / Total (+ optional User). */
 function renderCcusageStyleUsageTable(rows, opts) {
     opts = opts || {};
     const includeUser = !!opts.includeUser;
@@ -17116,9 +17122,10 @@ function renderCcusageStyleUsageTable(rows, opts) {
             <th style="padding:6px">Model</th>
             <th style="padding:6px;text-align:right">Calls</th>
             <th style="padding:6px;text-align:right">Input</th>
+            <th style="padding:6px;text-align:right">Cache Read</th>
+            <th style="padding:6px;text-align:right">${esc(tr("Input Cache %"))}</th>
             <th style="padding:6px;text-align:right">Output</th>
             <th style="padding:6px;text-align:right">Cache Create</th>
-            <th style="padding:6px;text-align:right">Cache Read</th>
             <th style="padding:6px;text-align:right">Total Tokens</th>
             <th style="padding:6px;text-align:right">Cost</th>
             ${allowDelete ? '<th style="padding:6px"></th>' : ""}
@@ -17131,7 +17138,7 @@ function renderCcusageStyleUsageTable(rows, opts) {
         sum.output += n.output;
         sum.cacheCreate += n.cacheCreate;
         sum.cacheRead += n.cacheRead;
-        sum.cost += n.cost;
+        sum.cost += n.cost || 0;
         sum.total += n.total;
         html += `<tr style="border-bottom:1px solid #eee">
             ${includeUser ? `<td style="padding:5px 6px">${esc(r.username || "")}</td>` : ""}
@@ -17139,9 +17146,10 @@ function renderCcusageStyleUsageTable(rows, opts) {
             <td style="padding:5px 6px;font-family:monospace;font-size:12px">${esc(r.model || "")}</td>
             ${usageNumCell(n.calls)}
             ${usageNumCell(n.input)}
+            ${usageNumCell(n.cacheRead)}
+            ${usagePercentCell(n.input, n.cacheRead)}
             ${usageNumCell(n.output)}
             ${usageNumCell(n.cacheCreate)}
-            ${usageNumCell(n.cacheRead)}
             ${usageNumCell(n.total)}
             ${usageCostCell(n.cost)}
             ${allowDelete ? `<td style="padding:5px 6px;text-align:right"><button type="button" class="btn-small btn-danger usage-cell-delete" data-provider="${esc(r.provider || "")}" data-model="${esc(r.model || "")}" title="${tr("Delete usage cell")}">${tr("Delete")}</button></td>` : ""}
@@ -17153,9 +17161,10 @@ function renderCcusageStyleUsageTable(rows, opts) {
         <td style="padding:6px;color:#b45309" colspan="${labelCols}">Total</td>
         ${usageNumCell(sum.calls)}
         ${usageNumCell(sum.input)}
+        ${usageNumCell(sum.cacheRead)}
+        ${usagePercentCell(sum.input, sum.cacheRead)}
         ${usageNumCell(sum.output)}
         ${usageNumCell(sum.cacheCreate)}
-        ${usageNumCell(sum.cacheRead)}
         ${usageNumCell(sum.total)}
         ${usageCostCell(sum.cost)}
         ${allowDelete ? "<td></td>" : ""}
