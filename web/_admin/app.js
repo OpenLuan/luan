@@ -6258,6 +6258,8 @@ async function rollbackChat() {
 // Set true when this tab starts manual compact; final compact done may auto-flush pending.
 let chatCompactFlushPending = false;
 let quickReplyAfterCompact = null;
+let quickReplyCompactRequested = false;
+let quickReplyCompactFollowupStarted = false;
 
 // Compact completion can race its HTTP response with the SSE done event. Keep the
 // handoff idempotent: whichever completion path observes the quick reply first owns it.
@@ -6266,6 +6268,7 @@ function flushQuickReplyAfterCompact(slug) {
         || typeof sendChatImmediate !== "function") return false;
     const quickReply = quickReplyAfterCompact;
     quickReplyAfterCompact = null;
+    quickReplyCompactFollowupStarted = true;
     Promise.resolve(sendChatImmediate(quickReply.text, {
         slug,
         provider: quickReply.provider,
@@ -6284,6 +6287,8 @@ function flushQuickReplyAfterCompact(slug) {
 async function compactChat() {
     if (chatLoading || chatMessages.length === 0 || !currentSite) {
         quickReplyAfterCompact = null;
+        quickReplyCompactRequested = false;
+        quickReplyCompactFollowupStarted = false;
         return false;
     }
 
@@ -6320,18 +6325,26 @@ async function compactChat() {
         if (providerObj && providerObj.context_length) compactBody.context_length = providerObj.context_length;
         const result = await api("POST", "/sites/" + currentSite.slug + "/chat", compactBody);
         if (result.session_id) chatSessionId = result.session_id;
-        chatMessages = [];
-        renderChat();
         // The SSE done event normally performs this handoff. This call is a
         // harmless no-op when SSE already consumed it, and covers the race where
         // the POST response arrives after the completion event was missed.
-        if (result.compact === true || result.ok === true) flushQuickReplyAfterCompact(currentSite.slug);
+        if (quickReplyCompactRequested) flushQuickReplyAfterCompact(currentSite.slug);
+        // If the SSE path already started the follow-up, do not clear its
+        // optimistic user row when the compact POST response arrives late.
+        if (!quickReplyCompactFollowupStarted) {
+            chatMessages = [];
+            renderChat();
+        }
+        quickReplyCompactRequested = false;
+        quickReplyCompactFollowupStarted = false;
         if (retryMsg != null) {
             restoreUserContentToComposer(retryMsg);
             if (currentSite) saveInputDraft(currentSite.slug);
         }
     } catch (e) {
         quickReplyAfterCompact = null;
+        quickReplyCompactRequested = false;
+        quickReplyCompactFollowupStarted = false;
         chatCompactFlushPending = false;
         chatMessages.push({role: "assistant", content: "[Error] " + (e.message || "Compact failed")});
         chatLoading = false;
@@ -9268,6 +9281,8 @@ const conn = createConnection({
                         flushQuickReplyAfterCompact(slug);
                     } else if (event.compact && event.stopped) {
                         quickReplyAfterCompact = null;
+                        quickReplyCompactRequested = false;
+                        quickReplyCompactFollowupStarted = false;
                         chatCompactFlushPending = false;
                     } else if (event.compact && !event.stopped && chatCompactFlushPending
                         && currentSite && currentSite.slug === slug
@@ -10469,6 +10484,8 @@ function renderQuickReplies() {
                     provider: item.provider,
                     model: item.model,
                 };
+                quickReplyCompactRequested = true;
+                quickReplyCompactFollowupStarted = false;
                 compactChat();
             } else {
                 sendChatImmediate(item.text, { provider: item.provider, model: item.model });
