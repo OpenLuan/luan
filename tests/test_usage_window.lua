@@ -71,6 +71,21 @@ return function()
     assert(total.prompt_tokens == 1300 and total.total_tokens == 1320,
         "Anthropic cache normalization must remain intact")
     assert(total.completion_tokens == 20, "normalized output must remain per-call")
+
+    -- Gemini thinking usage includes reasoning tokens in total_tokens while
+    -- prompt_tokens already includes cached input. Do not add the cache twice.
+    local usage = require "usage"
+    local gemini = usage.extract({
+        prompt_tokens = 97005, completion_tokens = 60, total_tokens = 97119,
+        cached_tokens = 94664, reasoning_tokens = 54,
+    })
+    assert(gemini.prompt_tokens == 97005,
+        "Gemini thinking prompt must not double-count cached tokens")
+    assert(gemini.tokens_used == 97065,
+        "normalized Gemini latest window excludes reasoning from prompt total")
+    assert(gemini.cached_tokens == 94664,
+        "Gemini cached token count must be preserved")
+
     print("PASS latest context window and cumulative billing usage")
     return true
 end

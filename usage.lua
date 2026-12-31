@@ -21,13 +21,19 @@ function M.extract(usage)
     local total      = usage.total_tokens          or 0
     local cached     = usage.cached_tokens         or 0
     local creation   = usage.cache_creation_tokens or 0
+    local reasoning  = usage.reasoning_tokens      or 0
     if (cached > 0 or creation > 0) then
-        if not (total > 0 and total == prompt + completion) then
+        local total_includes_prompt = total > 0
+            and (total == prompt + completion
+                or total == prompt + completion + reasoning)
+        if not total_includes_prompt then
             -- Anthropic-native or unknown style: prompt is "uncached new input",
-            -- fold cache reads + writes back into the prompt total.
+            -- fold cache reads + writes back into the prompt total. Gemini thinking
+            -- responses include reasoning tokens in total_tokens, so that form is
+            -- also treated as already including the cache.
             prompt = prompt + cached + creation
         end
-        -- OpenAI style: prompt already includes cache; leave it alone.
+        -- OpenAI/Gemini style: prompt already includes cache; leave it alone.
     end
     return {
         tokens_used           = prompt + completion,
