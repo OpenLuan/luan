@@ -621,7 +621,7 @@ function closeChatMsgInfoPops() {
 function appendChatMsgInfoButton(el, usage, model, timeText) {
     if (!el || !usage) return;
     const hasInfo = Boolean(usage.raw_stats || usage.reasoning_tokens
-        || usage.cost != null || usage.cached_tokens || usage.cache_read_input_tokens
+        || usage.cost != null || usage.traffic_type || usage.cached_tokens || usage.cache_read_input_tokens
         || usage.cache_creation_tokens || usage.cache_creation_input_tokens);
     const oldBtn = el.querySelector(".chat-msg-info-btn");
     if (oldBtn) oldBtn.remove();
@@ -688,6 +688,7 @@ function chatMsgInfoPopoverHtml(usage, model, timeText) {
         ["prompt", usage.prompt_tokens, fmt], ["completion", usage.completion_tokens, fmt],
         ["total", usage.total_tokens, fmt], ["cached", usage.cached_tokens, fmt],
         ["reasoning", usage.reasoning_tokens, fmt], ["cache created", usage.cache_creation_tokens, fmt],
+        ["traffic", usage.traffic_type, String],
     ];
     if (copilotAiu != null) usageRows.push(["AIU", copilotAiu.toFixed(6), String]);
     else usageRows.push(["cost", usage.cost, fmtCost]);
@@ -696,7 +697,8 @@ function chatMsgInfoPopoverHtml(usage, model, timeText) {
         html += "<table>";
         for (const r of filteredUsageRows) {
             const label = r[0] === "cost" && typeof tr === "function" ? tr("Cost")
-                : r[0] === "AIU" && typeof tr === "function" ? tr("AIU") : r[0];
+                : r[0] === "AIU" && typeof tr === "function" ? tr("AIU")
+                : r[0] === "traffic" ? (typeof tr === "function" ? tr("Traffic type") : "Traffic type") : r[0];
             html += `<tr><td class="k">${escH(label)}</td><td class="v">${escH(r[2](r[1]))}</td></tr>`;
         }
         html += "</table>";
@@ -774,7 +776,7 @@ function setChatMsgTime(el, ts, usage, model) {
     const fullText = (text || "") + metaText;
     const key = String(Math.floor(Number(ts) || 0)) + (metaText || "");
     const hasInfo = Boolean(usage && (usage.raw_stats || usage.reasoning_tokens
-        || usage.cost != null || usage.cached_tokens || usage.cache_read_input_tokens
+        || usage.cost != null || usage.traffic_type || usage.cached_tokens || usage.cache_read_input_tokens
         || usage.cache_creation_tokens || usage.cache_creation_input_tokens));
     if (el.dataset && el.dataset.createdAt === key && timeEl && timeEl._timeText === fullText) {
         return;

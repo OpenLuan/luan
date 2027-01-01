@@ -6746,7 +6746,7 @@ function renderChat() {
             }
             got.el.title = JSON.stringify(usage, null, 2);
             const hasInfo = Boolean(usage.raw_stats || usage.reasoning_tokens
-                || usage.cost != null || usage.cached_tokens || usage.cache_read_input_tokens
+                || usage.cost != null || usage.traffic_type || usage.cached_tokens || usage.cache_read_input_tokens
                 || usage.cache_creation_tokens || usage.cache_creation_input_tokens);
             const oldBtn = got.el.querySelector(".chat-msg-info-btn");
             if (oldBtn) oldBtn.remove();

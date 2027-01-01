@@ -22,10 +22,11 @@ function M.extract(usage)
     local cached     = usage.cached_tokens         or 0
     local creation   = usage.cache_creation_tokens or 0
     local reasoning  = usage.reasoning_tokens      or 0
+    local reasoning_separate = reasoning > 0 and total > 0
+        and total == prompt + completion + reasoning
     if (cached > 0 or creation > 0) then
         local total_includes_prompt = total > 0
-            and (total == prompt + completion
-                or total == prompt + completion + reasoning)
+            and (total == prompt + completion or reasoning_separate)
         if not total_includes_prompt then
             -- Anthropic-native or unknown style: prompt is "uncached new input",
             -- fold cache reads + writes back into the prompt total. Gemini thinking
@@ -35,6 +36,13 @@ function M.extract(usage)
         end
         -- OpenAI/Gemini style: prompt already includes cache; leave it alone.
     end
+    if reasoning_separate then
+        -- Gemini reports candidatesTokenCount separately from thoughtsTokenCount,
+        -- whereas OpenAI/Anthropic include reasoning in completion/output tokens
+        -- and Gemini bills thoughts at the output rate. Fold reasoning into
+        -- completion_tokens so cost, total_tokens, and usage stats stay uniform.
+        completion = completion + reasoning
+    end
     return {
         tokens_used           = prompt + completion,
         prompt_tokens         = prompt,
@@ -42,6 +50,7 @@ function M.extract(usage)
         cached_tokens         = cached,
         cache_creation_tokens = creation,
         reasoning_tokens      = usage.reasoning_tokens,
+        traffic_type          = usage.traffic_type,
         cost                  = usage.cost,
     }
 end

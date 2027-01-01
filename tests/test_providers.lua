@@ -384,21 +384,107 @@ usage_fixture.usageMetadata={promptTokenCount=39647,candidatesTokenCount=1223,to
     candidatesTokensDetails={{modality="TEXT",tokenCount=1223}}}
 local _,sync_usage=gemini_provider.parse_response(json.encode(usage_fixture))
 check("Gemini sync maps cached and reasoning tokens",sync_usage.cached_tokens==35438 and sync_usage.reasoning_tokens==74)
+check("Gemini sync preserves trafficType",sync_usage.traffic_type=="ON_DEMAND")
 check("Gemini sync preserves upstream totals",sync_usage.prompt_tokens==39647
     and sync_usage.completion_tokens==1223 and sync_usage.total_tokens==40944)
 local usage_state=gemini_provider.new_state()
 gemini_provider.process_chunk("data: " .. json.encode(usage_fixture) .. "\n",usage_state)
 local _,_,_,stream_usage=gemini_provider.build_response(usage_state)
 check("Gemini stream maps cached and reasoning tokens",stream_usage.cached_tokens==35438 and stream_usage.reasoning_tokens==74)
+check("Gemini stream preserves trafficType",stream_usage.traffic_type=="ON_DEMAND")
 check("Gemini stream preserves upstream totals",stream_usage.prompt_tokens==39647
     and stream_usage.completion_tokens==1223 and stream_usage.total_tokens==40944)
+do
+    local usage_mod = require("usage")
+    local folded = usage_mod.extract(sync_usage)
+    check("usage.extract folds Gemini separate reasoning into completion_tokens",
+        folded.prompt_tokens == 39647 and folded.completion_tokens == 1297
+            and folded.tokens_used == 40944 and folded.reasoning_tokens == 74)
+    local refolded = usage_mod.extract({
+        prompt_tokens = folded.prompt_tokens,
+        completion_tokens = folded.completion_tokens,
+        total_tokens = folded.tokens_used,
+        cached_tokens = folded.cached_tokens,
+        reasoning_tokens = folded.reasoning_tokens,
+    })
+    check("usage.extract Gemini reasoning folding is idempotent",
+        refolded.completion_tokens == 1297 and refolded.tokens_used == 40944)
+    local openai_folded = usage_mod.extract({
+        prompt_tokens = 100, completion_tokens = 50, total_tokens = 150, reasoning_tokens = 20,
+    })
+    check("usage.extract does not double-count OpenAI inclusive reasoning_tokens",
+        openai_folded.completion_tokens == 50 and openai_folded.tokens_used == 150)
+
+    local pt_fixture = gemini_call_fixture("pt-fixture")
+    pt_fixture.usageMetadata = {promptTokenCount = 1000, candidatesTokenCount = 500, totalTokenCount = 1500, trafficType = "PROVISIONED_THROUGHPUT"}
+    local _, pt_usage = gemini_provider.parse_response(json.encode(pt_fixture))
+    local pt_norm = usage_mod.extract(pt_usage)
+    check("Gemini PROVISIONED_THROUGHPUT preserves traffic_type",
+        pt_usage.traffic_type == "PROVISIONED_THROUGHPUT"
+            and pt_norm.traffic_type == "PROVISIONED_THROUGHPUT")
+end
 usage_fixture.usageMetadata={promptTokenCount=10,candidatesTokenCount=2,totalTokenCount=12}
 local _,missing_usage=gemini_provider.parse_response(json.encode(usage_fixture))
-check("Gemini sync defaults absent cache and reasoning to zero",missing_usage.cached_tokens==0 and missing_usage.reasoning_tokens==0)
+check("Gemini sync defaults absent cache and reasoning to zero",
+    missing_usage.cached_tokens==0 and missing_usage.reasoning_tokens==0 and missing_usage.traffic_type==nil)
 local missing_state=gemini_provider.new_state()
 gemini_provider.process_chunk("data: " .. json.encode(usage_fixture) .. "\n",missing_state)
 local _,_,_,missing_stream=gemini_provider.build_response(missing_state)
-check("Gemini stream defaults absent cache and reasoning to zero",missing_stream.cached_tokens==0 and missing_stream.reasoning_tokens==0)
+check("Gemini stream defaults absent cache and reasoning to zero",
+    missing_stream.cached_tokens==0 and missing_stream.reasoning_tokens==0 and missing_stream.traffic_type==nil)
+
+-- Gemini thought parts, text/standalone thoughtSignature replay, and cross-provider fallback.
+do
+    local thought_state = gemini_provider.new_state()
+    local thought_ev1 = gemini_provider.process_chunk("data: " .. json.encode({candidates = {{content = {role = "model", parts = {
+        {thought = true, text = "step 1"},
+        {text = "final answer"},
+    }}}}}) .. "\n", thought_state)
+    gemini_provider.process_chunk("data: " .. json.encode({candidates = {{content = {role = "model", parts = {
+        {thoughtSignature = "sig-text-tail"},
+    }}, finishReason = "STOP"}}}) .. "\n", thought_state)
+    local thought_msg = gemini_provider.build_response(thought_state)
+    check("Gemini separates thought=true parts into thinking events and reasoning",
+        thought_ev1[1] and thought_ev1[1].type == "thinking" and thought_ev1[1].text == "step 1"
+            and thought_ev1[2] and thought_ev1[2].type == "content" and thought_ev1[2].text == "final answer"
+            and thought_msg.reasoning == "step 1" and thought_msg.content == "final answer")
+    local _, _, replay_text_body = gemini_provider.build_request({
+        ai_base_url = "https://gemini.invalid", ai_api_key = "test", ai_model = "gemini-3-pro",
+    }, {
+        thought_msg,
+        {role = "assistant", content = "from anthropic", reasoning_opaque = '[{"type":"thinking","thinking":"x","signature":"ANTH"}]'},
+        {role = "assistant", tool_calls = {
+            {id = "ext-1", type = "function", ["function"] = {name = "list_files", arguments = "{}"}},
+            {id = "ext-2", type = "function", ["function"] = {name = "read_file", arguments = '{"path":"a"}'}},
+        }},
+    }, nil, false)
+    check("Gemini replays text thoughtSignature from reasoning_opaque",
+        replay_text_body.contents[1].parts[1].text == "final answer"
+            and replay_text_body.contents[1].parts[1].thoughtSignature == "sig-text-tail")
+    check("Gemini ignores non-Gemini reasoning_opaque payloads",
+        replay_text_body.contents[2].parts[1].thoughtSignature == nil)
+    check("Gemini injects skip validator on first unsigned historical tool call only",
+        replay_text_body.contents[3].parts[1].thoughtSignature == "skip_thought_signature_validator"
+            and replay_text_body.contents[3].parts[2].thoughtSignature == nil)
+    local _, _, legacy_gemini_body = gemini_provider.build_request({
+        ai_base_url = "https://gemini.invalid", ai_api_key = "test", ai_model = "gemini-2.0-flash",
+    }, {
+        {role = "assistant", tool_calls = {
+            {id = "ext-1", type = "function", ["function"] = {name = "list_files", arguments = "{}"}},
+        }},
+    }, nil, false)
+    check("Gemini omits skip validator on legacy 2.0 models",
+        legacy_gemini_body.contents[1].parts[1].thoughtSignature == nil)
+    local _, _, nothink_gemini_body = gemini_provider.build_request({
+        ai_base_url = "https://gemini.invalid", ai_api_key = "test", ai_model = "gemini-3-pro",
+    }, {
+        {role = "assistant", tool_calls = {
+            {id = "ext-1", type = "function", ["function"] = {name = "list_files", arguments = "{}"}},
+        }},
+    }, nil, false, {gemini_disable_thinking = true})
+    check("Gemini omits skip validator when thinking is disabled",
+        nothink_gemini_body.contents[1].parts[1].thoughtSignature == nil)
+end
 
 local gemini_reasoning_config = {
     ai_base_url = "https://generativelanguage.googleapis.com",
@@ -413,7 +499,8 @@ local _, _, gemini_reasoning_body = gemini_provider.build_request(gemini_reasoni
 check("Gemini maps reasoning effort to thinking level",
     gemini_reasoning_body and gemini_reasoning_body.generationConfig
         and gemini_reasoning_body.generationConfig.thinkingConfig
-        and gemini_reasoning_body.generationConfig.thinkingConfig.thinkingLevel == "HIGH")
+        and gemini_reasoning_body.generationConfig.thinkingConfig.thinkingLevel == "HIGH"
+        and gemini_reasoning_body.generationConfig.thinkingConfig.includeThoughts == true)
 gemini_reasoning_config.ai_request_options.reasoning_effort = "minimal"
 local _, _, gemini_minimal_body = gemini_provider.build_request(gemini_reasoning_config, {
     {role = "user", content = "think"},

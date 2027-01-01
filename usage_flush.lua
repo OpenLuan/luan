@@ -127,6 +127,7 @@ function M.accumulate_iter_usage(total_usage, iter_usage, meta)
     total_usage.total_tokens = nu.tokens_used
     total_usage.cached_tokens = nu.cached_tokens
     total_usage.cache_creation_tokens = nu.cache_creation_tokens
+    if nu.traffic_type then total_usage.traffic_type = nu.traffic_type end
     local iter_cost = nu.cost
     if iter_cost == nil and type(meta) == "table" then
         iter_cost = model_pricing.cost(meta.provider, meta.model, nu)

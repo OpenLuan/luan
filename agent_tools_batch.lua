@@ -129,6 +129,12 @@ end
 -- Same-path edit_file: always bottom-up (high from_line → low) among the
 -- slots those edits already occupy. Other tools keep their slots.
 -- Does not mutate edit_file argument contents.
+local function shallow_copy_tc(tc)
+    local copy = {}
+    for k, v in pairs(tc) do copy[k] = v end
+    return copy
+end
+
 function M.order_tool_calls(tool_calls)
     if type(tool_calls) ~= "table" then
         return tool_calls
@@ -152,8 +158,42 @@ function M.order_tool_calls(tool_calls)
                 table.insert(slots, it.orig_i)
             end
             table.sort(slots)
+
+            -- Gemini parallel tool calls attach thought_signature only to the
+            -- first functionCall part. If reordering moves that call out of
+            -- slots[1], keep the signature on the new slots[1] call so the
+            -- next turn still validates.
+            local orig_first = tool_calls[slots[1]]
+            local first_sig = type(orig_first) == "table"
+                and (orig_first.thought_signature or orig_first.thoughtSignature) or nil
+            local only_first_has_sig = type(first_sig) == "string" and first_sig ~= ""
+            if only_first_has_sig then
+                for j = 2, #slots do
+                    local other = tool_calls[slots[j]]
+                    if type(other) == "table" and (other.thought_signature or other.thoughtSignature) then
+                        only_first_has_sig = false
+                        break
+                    end
+                end
+            end
+
             for j, slot in ipairs(slots) do
                 out[slot] = planned[j].tc
+            end
+
+            if only_first_has_sig and out[slots[1]] ~= orig_first then
+                local head = shallow_copy_tc(out[slots[1]])
+                head.thought_signature = first_sig
+                out[slots[1]] = head
+                for j = 2, #slots do
+                    if out[slots[j]] == orig_first then
+                        local moved = shallow_copy_tc(out[slots[j]])
+                        moved.thought_signature = nil
+                        moved.thoughtSignature = nil
+                        out[slots[j]] = moved
+                        break
+                    end
+                end
             end
         end
     end

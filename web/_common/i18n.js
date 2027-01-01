@@ -1103,6 +1103,7 @@
             "Compacting": "压缩中",
             "Reasoning": "推理过程",
             "Cost": "成本",
+            "Traffic type": "流量类型",
             "Estimated Cost": "预计成本",
             "Clear all model pricing?": "清空所有模型价格配置？",
             "Fetch Prices": "获取价格",

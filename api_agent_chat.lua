@@ -1570,6 +1570,9 @@ function M.agent_chat(req, resp, slug)
                 local prev = messages[#messages]
                 if prev and prev.role == "assistant" and not prev.tool_calls and prev.content then
                     prev.tool_calls = msg.tool_calls
+                    if not prev.reasoning_opaque and msg.reasoning_opaque then
+                        prev.reasoning_opaque = msg.reasoning_opaque
+                    end
                 else
                     table.insert(messages, msg)
                 end

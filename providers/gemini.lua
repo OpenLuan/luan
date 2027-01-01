@@ -30,6 +30,35 @@ local FINISH_REASON_MAP = {
     RECITATION = "stop",
 }
 
+-- Official Gemini 2.5+/3 dummy signature for historical function calls that
+-- originated from another provider (or pre-thinking turns) without a signature.
+local SKIP_THOUGHT_SIGNATURE = "skip_thought_signature_validator"
+
+local function should_inject_skip_thought_signature(config, opts)
+    if opts and opts.gemini_disable_thinking then return false end
+    local model = string.lower(tostring((config and config.ai_model) or ""))
+    if model:match("^gemini%-1%.") or model:match("^gemini%-2%.0") then
+        return false
+    end
+    return true
+end
+
+local function encode_gemini_thought_signature(sig)
+    if type(sig) ~= "string" or sig == "" then return nil end
+    return json.encode({gemini_thought_signature = sig})
+end
+
+local function decode_gemini_thought_signature(reasoning_opaque)
+    if type(reasoning_opaque) ~= "string" or reasoning_opaque == "" then return nil end
+    local ok, parsed = pcall(json.decode, reasoning_opaque)
+    if ok and type(parsed) == "table"
+        and type(parsed.gemini_thought_signature) == "string"
+        and parsed.gemini_thought_signature ~= "" then
+        return parsed.gemini_thought_signature
+    end
+    return nil
+end
+
 local function convert_tools(tools)
     if not tools or #tools == 0 then return nil end
     local declarations = {}
@@ -61,7 +90,7 @@ local function append_text_content(contents, text)
     end
 end
 
-local function convert_messages(messages)
+local function convert_messages(messages, inject_skip_signature)
     local system_parts = {}
     local contents = {}
     local tool_name_map = {}
@@ -77,10 +106,15 @@ local function convert_messages(messages)
             end
         elseif msg.role == "assistant" then
             local parts = {}
+            local text_sig = decode_gemini_thought_signature(msg.reasoning_opaque)
             if msg.content and msg.content ~= "" then
-                table.insert(parts, {text = msg.content})
+                local text_part = {text = msg.content}
+                if text_sig then text_part.thoughtSignature = text_sig end
+                table.insert(parts, text_part)
             end
             if msg.tool_calls then
+                local function_parts = {}
+                local any_sig = false
                 for _, tc in ipairs(msg.tool_calls) do
                     local fn = tc["function"] or {}
                     local args = {}
@@ -95,9 +129,18 @@ local function convert_messages(messages)
                         if type(tc.id) == "string" and tc.id ~= "" then function_call.id = tc.id end
                         local signature = tc.thought_signature or tc.thoughtSignature
                         local function_part = {functionCall = function_call}
-                        if signature then function_part.thoughtSignature = signature end
-                        table.insert(parts, function_part)
+                        if type(signature) == "string" and signature ~= "" then
+                            function_part.thoughtSignature = signature
+                            any_sig = true
+                        end
+                        table.insert(function_parts, function_part)
                     end
+                end
+                if inject_skip_signature and not any_sig and #function_parts > 0 then
+                    function_parts[1].thoughtSignature = SKIP_THOUGHT_SIGNATURE
+                end
+                for _, fp in ipairs(function_parts) do
+                    table.insert(parts, fp)
                 end
             end
             if #parts > 0 then
@@ -161,7 +204,7 @@ function M.build_request(config, messages, tools, stream, opts)
 
     local headers = M.build_headers(config)
 
-    local contents, system_instruction = convert_messages(messages)
+    local contents, system_instruction = convert_messages(messages, should_inject_skip_thought_signature(config, opts))
     local body = {
         contents = contents,
         generationConfig = {
@@ -173,7 +216,10 @@ function M.build_request(config, messages, tools, stream, opts)
         and (reasoning_effort == "minimal" or reasoning_effort == "low"
         or reasoning_effort == "medium" or reasoning_effort == "high"
         or reasoning_effort == "xhigh") then
-        body.generationConfig.thinkingConfig = {thinkingLevel = string.upper(reasoning_effort)}
+        body.generationConfig.thinkingConfig = {
+            thinkingLevel = string.upper(reasoning_effort),
+            includeThoughts = true,
+        }
     end
     if opts.temperature then body.generationConfig.temperature = opts.temperature end
     if opts.top_p then body.generationConfig.topP = opts.top_p end
@@ -189,14 +235,74 @@ function M.build_request(config, messages, tools, stream, opts)
     return url, headers, body
 end
 
+local function extract_usage(meta)
+    if type(meta) ~= "table" then return nil end
+    local usage = {
+        prompt_tokens = meta.promptTokenCount or 0,
+        completion_tokens = meta.candidatesTokenCount or 0,
+        total_tokens = meta.totalTokenCount or 0,
+        cached_tokens = meta.cachedContentTokenCount or 0,
+        reasoning_tokens = meta.thoughtsTokenCount or 0,
+    }
+    if type(meta.trafficType) == "string" and meta.trafficType ~= "" then
+        usage.traffic_type = meta.trafficType
+    end
+    return usage
+end
+
 function M.new_state()
     return {
         buffer = "",
         content_parts = {},
+        reasoning_parts = {},
+        text_thought_signature = nil,
         tool_calls = {},
         finish_reason = nil,
         usage = nil,
     }
+end
+
+local function consume_parts(parts, state, events)
+    for _, part in ipairs(parts) do
+        local sig = part.thoughtSignature or part.thought_signature
+        if type(sig) ~= "string" or sig == "" then sig = nil end
+
+        if part.functionCall then
+            table.insert(state.tool_calls, {
+                id = tool_call_id(part.functionCall.id),
+                name = part.functionCall.name,
+                args = part.functionCall.args or json.object(),
+                thought_signature = sig,
+            })
+        elseif part.thought == true then
+            if type(part.text) == "string" and part.text ~= "" then
+                table.insert(state.reasoning_parts, part.text)
+                if events then
+                    table.insert(events, {type = "thinking", text = part.text})
+                end
+            end
+            if sig then
+                state.text_thought_signature = sig
+            end
+        elseif type(part.text) == "string" then
+            if part.text ~= "" then
+                table.insert(state.content_parts, part.text)
+                if events then
+                    table.insert(events, {type = "content", text = part.text})
+                end
+            end
+            if sig then
+                state.text_thought_signature = sig
+            end
+        elseif sig then
+            -- Standalone signature part (common on trailing SSE chunks).
+            if #state.tool_calls > 0 and #state.content_parts == 0 and not state.tool_calls[1].thought_signature then
+                state.tool_calls[1].thought_signature = sig
+            else
+                state.text_thought_signature = sig
+            end
+        end
+    end
 end
 
 local function process_candidate(candidate, state, events)
@@ -205,20 +311,7 @@ local function process_candidate(candidate, state, events)
         state.finish_reason = candidate.finishReason
     end
     if not candidate.content or not candidate.content.parts then return end
-
-    for _, part in ipairs(candidate.content.parts) do
-        if part.text then
-            table.insert(state.content_parts, part.text)
-            table.insert(events, {type = "content", text = part.text})
-        elseif part.functionCall then
-            table.insert(state.tool_calls, {
-                id = tool_call_id(part.functionCall.id),
-                name = part.functionCall.name,
-                args = part.functionCall.args or json.object(),
-                thought_signature = part.thoughtSignature or part.thought_signature,
-            })
-        end
-    end
+    consume_parts(candidate.content.parts, state, events)
 end
 
 local function process_sse_line(line, state, events)
@@ -238,14 +331,9 @@ local function process_sse_line(line, state, events)
         process_candidate(data.candidates[1], state, events)
     end
 
-    if type(data.usageMetadata) == "table" then
-        state.usage = {
-            prompt_tokens = data.usageMetadata.promptTokenCount or 0,
-            completion_tokens = data.usageMetadata.candidatesTokenCount or 0,
-            total_tokens = data.usageMetadata.totalTokenCount or 0,
-            cached_tokens = data.usageMetadata.cachedContentTokenCount or 0,
-            reasoning_tokens = data.usageMetadata.thoughtsTokenCount or 0,
-        }
+    local usage = extract_usage(data.usageMetadata)
+    if usage then
+        state.usage = usage
     end
 end
 
@@ -265,19 +353,20 @@ function M.process_chunk(raw_chunk, state)
     return events
 end
 
-function M.build_response(state)
-    if state.finish_reason == "MALFORMED_RESPONSE" then
-        return nil, "Gemini upstream returned MALFORMED_RESPONSE", nil, state.usage
-    end
-
+local function build_assistant_message(state)
     local msg = {role = "assistant"}
     if state.model then msg.model = state.model end
     local full_content = table.concat(state.content_parts)
-
     if full_content ~= "" then
         msg.content = full_content
     end
-
+    local full_reasoning = table.concat(state.reasoning_parts)
+    if full_reasoning ~= "" then
+        msg.reasoning = full_reasoning
+    end
+    if state.text_thought_signature then
+        msg.reasoning_opaque = encode_gemini_thought_signature(state.text_thought_signature)
+    end
     if #state.tool_calls > 0 then
         local tool_calls_list = {}
         for _, tc in ipairs(state.tool_calls) do
@@ -293,7 +382,15 @@ function M.build_response(state)
         end
         msg.tool_calls = tool_calls_list
     end
+    return msg
+end
 
+function M.build_response(state)
+    if state.finish_reason == "MALFORMED_RESPONSE" then
+        return nil, "Gemini upstream returned MALFORMED_RESPONSE", nil, state.usage
+    end
+
+    local msg = build_assistant_message(state)
     local finish_reason = FINISH_REASON_MAP[state.finish_reason] or state.finish_reason or "stop"
     return msg, nil, finish_reason, state.usage
 end
@@ -317,43 +414,14 @@ function M.parse_response(body)
     if candidate.finishReason == "MALFORMED_RESPONSE" then
         return nil, nil, "Gemini upstream returned MALFORMED_RESPONSE"
     end
-    local msg = {role = "assistant"}
-    local content_parts = {}
-    local tool_calls_list = {}
 
+    local state = M.new_state()
+    if data.modelVersion then state.model = data.modelVersion end
     if candidate.content and candidate.content.parts then
-        for _, part in ipairs(candidate.content.parts) do
-            if part.text then
-                table.insert(content_parts, part.text)
-            elseif part.functionCall then
-                table.insert(tool_calls_list, {
-                    id = tool_call_id(part.functionCall.id),
-                    type = "function",
-                    thought_signature = part.thoughtSignature or part.thought_signature,
-                    ["function"] = {
-                        name = part.functionCall.name,
-                        arguments = json.encode(part.functionCall.args or json.object()),
-                    },
-                })
-            end
-        end
+        consume_parts(candidate.content.parts, state, nil)
     end
-
-    local full_content = table.concat(content_parts)
-    if full_content ~= "" then msg.content = full_content end
-    if #tool_calls_list > 0 then msg.tool_calls = tool_calls_list end
-
-    local usage = nil
-    if type(data.usageMetadata) == "table" then
-        usage = {
-            prompt_tokens = data.usageMetadata.promptTokenCount or 0,
-            completion_tokens = data.usageMetadata.candidatesTokenCount or 0,
-            total_tokens = data.usageMetadata.totalTokenCount or 0,
-            cached_tokens = data.usageMetadata.cachedContentTokenCount or 0,
-            reasoning_tokens = data.usageMetadata.thoughtsTokenCount or 0,
-        }
-    end
-
+    local msg = build_assistant_message(state)
+    local usage = extract_usage(data.usageMetadata)
     return msg, usage, nil
 end
 

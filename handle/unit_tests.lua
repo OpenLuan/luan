@@ -9,6 +9,7 @@ local units = {
     user_config = "test_user_config.lua",
     file_scan_symlink = "test_file_scan_symlink.lua",
     agent_tools = "test_agent_tools.lua",
+    agent_tools_batch = "test_agent_tools_batch.lua",
     anonymous = "test_anonymous.lua",
     retry = "test_retry.lua",
     stream = "test_stream.lua",

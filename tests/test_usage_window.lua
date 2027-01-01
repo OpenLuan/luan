@@ -81,8 +81,10 @@ return function()
     })
     assert(gemini.prompt_tokens == 97005,
         "Gemini thinking prompt must not double-count cached tokens")
-    assert(gemini.tokens_used == 97065,
-        "normalized Gemini latest window excludes reasoning from prompt total")
+    assert(gemini.completion_tokens == 114,
+        "Gemini thinking output folds separate reasoning tokens into completion_tokens")
+    assert(gemini.tokens_used == 97119,
+        "normalized Gemini total preserves upstream prompt + candidates + thoughts")
     assert(gemini.cached_tokens == 94664,
         "Gemini cached token count must be preserved")
 
