@@ -2618,7 +2618,7 @@ async function execPlaceWidget(args) {
         widget_id: widgetId,
         source_slug: sourceSlug,
         workspace_synced: true,
-        tip: "Widget placed and workspace synchronized automatically; no separate refresh command is needed. Call get_workspace only if you need to verify the current placements.",
+        hint: "Widget placed and workspace synchronized automatically; no separate refresh command is needed. Call get_workspace only if you need to verify the current placements.",
     });
 }
 

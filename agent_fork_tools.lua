@@ -396,7 +396,7 @@ function M.build_closures(user_id, slug, ch, config)
                 thread_id = fork_tid,
                 parent_thread_id = DEFAULT_THREAD_ID,
                 ephemeral = true,
-                tip = "You are running as a fork sub-agent. Do not create another fork. Complete the assigned task and return a concise result to the parent agent.",
+                hint = "You are running as a fork sub-agent. Do not create another fork. Complete the assigned task and return a concise result to the parent agent.",
             })
             persist_and_broadcast({
                 role = "assistant",
