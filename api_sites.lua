@@ -1709,7 +1709,7 @@ function M.compact_database(req, resp, slug)
     -- User-requested maintenance only; never vacuum the database on normal opens.
     local ok = pcall(function()
         assert(ch.db:exec("VACUUM") == require("sqlite_compat").OK)
-        assert(ch.db:exec("PRAGMA wal_checkpoint(TRUNCATE)") == require("sqlite_compat").OK)
+        assert(require("sqlite_compat").wal_checkpoint(ch.db, "TRUNCATE") == require("sqlite_compat").OK)
     end)
     ch:close()
     if not ok then return H.error_resp(resp, 500, "cannot compact database") end

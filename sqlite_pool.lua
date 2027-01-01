@@ -1,4 +1,5 @@
 local sqlite3 = require "fan.sqlite3"
+local sqlite_compat = require "sqlite_compat"
 local orm = require "fan.orm"
 
 local WORKSPACES = (documentRoot or "") .. "workspaces"
@@ -123,7 +124,7 @@ local function new(models)
     -- CI and local test workers may briefly contend on the shared SQLite file.
     -- Wait for short-lived writers instead of failing immediately with SQLITE_BUSY.
     db:exec("PRAGMA busy_timeout=5000")
-    db:exec("PRAGMA journal_mode=WAL")
+    sqlite_compat.apply_journal_mode(db)
     db:exec("PRAGMA foreign_keys=ON")
 
     local sqlite_models = convert_model_for_sqlite(models)
@@ -131,6 +132,9 @@ local function new(models)
     local orm_ctx = orm.new_context(driver)
     for tname, schema in pairs(sqlite_models) do
         local ok, err = orm_ctx:define(tname, schema)
+        if not ok and sqlite_compat.fallback_to_delete_if_wal_io_error(db, err) then
+            ok, err = orm_ctx:define(tname, schema)
+        end
         if not ok then error("[sqlite_pool] define " .. tname .. ": " .. tostring(err)) end
     end
     create_indexes(db, models)

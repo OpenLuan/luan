@@ -586,15 +586,18 @@ local function open(db_path)
     if not db then
         error("[chat_history] cannot open " .. db_path)
     end
-    db:exec("PRAGMA journal_mode=WAL")
+    sqlite3.apply_journal_mode(db)
     db:exec("PRAGMA synchronous=NORMAL")
     db:exec("PRAGMA foreign_keys=ON")
     -- Do NOT VACUUM on open: cost scales with DB size and blocked WS accept when
     -- get_slug_chat_db ran before websocket_accept (large history → multi-second openMs).
     -- auto_vacuum FULL is also set-once / schema concern; leave default for hot open.
-    local src = db:exec(SCHEMA_SQL)
+    local src, serr = db:exec(SCHEMA_SQL)
+    if src ~= sqlite3.OK and sqlite3.fallback_to_delete_if_wal_io_error(db, serr or db:errmsg()) then
+        src, serr = db:exec(SCHEMA_SQL)
+    end
     if src ~= sqlite3.OK then
-        local em = db:errmsg()
+        local em = db:errmsg() or serr
         pcall(function() db:close() end)
         error("[chat_history] schema failed: " .. (em or "unknown"))
     end
@@ -783,7 +786,7 @@ function handle_mt:replace_all(msgs, thread_id)
     end
     self.db:exec("COMMIT")
     touch_thread_updated(self.db, tid, os.time())
-    self.db:exec("PRAGMA wal_checkpoint(TRUNCATE)")
+    sqlite3.wal_checkpoint(self.db, "TRUNCATE")
 end
 
 function handle_mt:update_user_content(message_id, content, thread_id)
@@ -805,7 +808,7 @@ function handle_mt:update_user_content(message_id, content, thread_id)
     stmt:finalize()
     if not changed or changed <= 0 then return nil, "message not found" end
     touch_thread_updated(self.db, tid, os.time())
-    self.db:exec("PRAGMA wal_checkpoint(TRUNCATE)")
+    sqlite3.wal_checkpoint(self.db, "TRUNCATE")
     return true
 end
 

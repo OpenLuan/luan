@@ -107,6 +107,101 @@ local function wrap_db(raw)
     return db
 end
 
+local VALID_JOURNAL_MODES = {
+    WAL = true,
+    DELETE = true,
+    TRUNCATE = true,
+    PERSIST = true,
+    MEMORY = true,
+    OFF = true,
+}
+
+--- Resolve configured SQLite journal mode from override or LUAN_SQLITE_JOURNAL_MODE.
+-- Returns normalized_mode, is_explicit.
+function M.resolve_journal_mode(override)
+    local raw = override
+    if raw == nil then
+        raw = os.getenv("LUAN_SQLITE_JOURNAL_MODE")
+    end
+    if type(raw) == "string" then
+        local trimmed = raw:match("^%s*(.-)%s*$")
+        if trimmed and trimmed ~= "" then
+            local upper = string.upper(trimmed)
+            if VALID_JOURNAL_MODES[upper] then
+                return upper, true
+            end
+            print("[sqlite_compat] ignoring invalid LUAN_SQLITE_JOURNAL_MODE=" .. tostring(raw) .. "; defaulting to WAL")
+        end
+    end
+    return "WAL", false
+end
+
+local db_meta = setmetatable({}, {__mode = "k"})
+
+local function exec_succeeded(rc)
+    return rc ~= nil and rc ~= false
+end
+
+local function query_journal_mode(db)
+    local ok, rows = pcall(function() return db:query("PRAGMA journal_mode") end)
+    if ok and type(rows) == "table" and type(rows[1]) == "table" then
+        local v = rows[1].journal_mode or rows[1].JOURNAL_MODE
+        if type(v) == "string" and v ~= "" then
+            return string.upper(v)
+        end
+    end
+    return nil
+end
+
+function M.get_journal_mode(db)
+    local meta = db and db_meta[db]
+    return meta and meta.journal_mode or query_journal_mode(db)
+end
+
+--- Apply configured PRAGMA journal_mode to a sqlite_compat or fan.sqlite3 db handle.
+-- When WAL is used by default (not explicitly configured) and fails to activate,
+-- automatically falls back to DELETE for filesystems without WAL mmap (e.g. JFFS2).
+function M.apply_journal_mode(db, override)
+    local mode, explicit = M.resolve_journal_mode(override)
+    local rc, err = db:exec("PRAGMA journal_mode=" .. mode)
+    local actual = query_journal_mode(db)
+    if not explicit and mode == "WAL" and (not exec_succeeded(rc) or (actual and actual ~= "WAL")) then
+        print("[sqlite_compat] WAL journal_mode unavailable (" .. tostring(err or actual or "unknown") .. "); falling back to DELETE")
+        db:exec("PRAGMA journal_mode=DELETE")
+        actual = query_journal_mode(db) or "DELETE"
+    end
+    local final_mode = actual or mode
+    db_meta[db] = {journal_mode = final_mode, explicit = explicit}
+    return final_mode
+end
+
+--- If a default-WAL database hits a disk I/O error on first write/schema init
+-- (e.g. JFFS2 lacking shared writable mmap for -shm), switch to DELETE once.
+function M.fallback_to_delete_if_wal_io_error(db, err)
+    local meta = db and db_meta[db]
+    if not meta or meta.explicit or meta.journal_mode ~= "WAL" then
+        return false
+    end
+    local msg = string.lower(tostring(err or (db.errmsg and db:errmsg()) or ""))
+    if not msg:find("disk i/o error", 1, true) then
+        return false
+    end
+    print("[sqlite_compat] WAL hit disk I/O error during init; falling back to DELETE journal_mode")
+    db:exec("PRAGMA journal_mode=DELETE")
+    meta.journal_mode = query_journal_mode(db) or "DELETE"
+    return true
+end
+
+--- Run PRAGMA wal_checkpoint only when the handle is in WAL mode.
+function M.wal_checkpoint(db, checkpoint_mode)
+    if not db then return M.OK end
+    local current = M.get_journal_mode(db)
+    if current ~= "WAL" then
+        return M.OK
+    end
+    return db:exec("PRAGMA wal_checkpoint(" .. tostring(checkpoint_mode or "TRUNCATE") .. ")")
+end
+
 function M.open(path, flags)
     local raw, err = sqlite.open(path, flags)
     if not raw then return nil, err end

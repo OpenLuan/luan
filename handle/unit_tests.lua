@@ -51,6 +51,7 @@ local units = {
     file_history = "test_file_history.lua",
     global_http_proxy = "test_global_http_proxy.lua",
     ssl_ca = "test_ssl_ca.lua",
+    sqlite_journal_mode = "test_sqlite_journal_mode.lua",
     mcp_git = "test_mcp_git.lua",
     mcp_gh = "test_mcp_gh.lua",
     mcp_ssh_sync = "test_mcp_ssh_sync.lua",

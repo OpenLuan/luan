@@ -1,4 +1,5 @@
 local sqlite3 = require "fan.sqlite3"
+local sqlite_compat = require "sqlite_compat"
 local orm = require "fan.orm"
 
 local WORKSPACES = (documentRoot or "/root/") .. "workspaces"
@@ -60,12 +61,15 @@ local function open_pool()
     local db = sqlite3.open(DB_PATH)
     if not db then error("[llm-trace-db] cannot open " .. DB_PATH) end
     db:exec("PRAGMA busy_timeout=5000")
-    db:exec("PRAGMA journal_mode=WAL")
+    sqlite_compat.apply_journal_mode(db)
     db:exec("PRAGMA foreign_keys=ON")
     local driver = orm.sqlite_driver(db)
     local orm_ctx = orm.new_context(driver)
     for name, schema in pairs(MODELS) do
         local ok, err = orm_ctx:define(name, schema)
+        if not ok and sqlite_compat.fallback_to_delete_if_wal_io_error(db, err) then
+            ok, err = orm_ctx:define(name, schema)
+        end
         if not ok then
             db:close()
             error("[llm-trace-db] define " .. name .. ": " .. tostring(err))
